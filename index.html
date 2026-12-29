@@ -5,6 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b10">
 <title>iKJV Lite — Read &amp; Hear the King James Bible</title>
+<meta name="description" content="The complete King James Bible in one file. Read it, listen to it, take notes — no ads, no cookies, no tracking, works offline. Free forever.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="iKJV Lite">
+<meta property="og:title" content="iKJV Lite — Read &amp; Hear the King James Bible">
+<meta property="og:description" content="The complete King James Bible in one file — read, listen, and take notes. No ads, no cookies, no tracking. Works fully offline. Free forever.">
+<meta property="og:url" content="https://supercodingninja.github.io/Bible/">
+<meta property="og:image" content="https://supercodingninja.github.io/Bible/ikjv-og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="iKJV Lite — Read &amp; Hear the King James Bible">
+<meta name="twitter:description" content="The complete King James Bible in one file. No ads, no cookies, no tracking. Works offline.">
+<meta name="twitter:image" content="https://supercodingninja.github.io/Bible/ikjv-og.png">
 <style>
 /* ============================================================
    iKJV LITE — single-file KJV reader + free voice read-aloud
@@ -73,6 +86,9 @@ button.on{border-color:var(--gold);color:var(--gold)}
 .kindsel button{font-size:.76rem;padding:.32rem .55rem}
 .kindsel button.on{border-color:var(--gold);color:var(--gold)}
 .nmark{cursor:default;font-size:.85em;opacity:.9}
+.frow{display:flex;gap:.35rem;overflow-x:auto;padding-bottom:.15rem;margin-bottom:.6rem;-webkit-overflow-scrolling:touch}
+.frow button{white-space:nowrap;font-size:.78rem;padding:.35rem .7rem;flex:0 0 auto}
+#noteRef{width:100%;margin-bottom:.55rem}
 .grp{font-size:.78rem;font-weight:700;color:var(--gold);letter-spacing:.08em;margin:.9rem 0 .35rem;border-bottom:1px solid var(--line);padding-bottom:.25rem}
 #audioCfg{animation:pulseGold 2s ease-in-out infinite}
 #audioCfg.seen{animation:none}
@@ -279,7 +295,7 @@ function jumpTo(s){
   return {book:hit[0],chapter:Math.min(+m[2],hit[1]),verse:+m[3]||1};
 }
 function downloadBackup(){
-  const data={app:"ikjv-lite",build:"OFFLINE-v5",exported:new Date().toISOString(),settings:Object.assign({},settings),activity,notes};
+  const data={app:"ikjv-lite",build:"OFFLINE-v6",exported:new Date().toISOString(),settings:Object.assign({},settings),activity,notes};
   const blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ikjv-lite-backup.json";
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
@@ -362,7 +378,7 @@ function renderHome(){
   });
   view.appendChild(mc);
   mk("Old Testament",OT); mk("New Testament",NT);
-  const pv=document.createElement("div");pv.className="privacy";pv.innerHTML="ⓘ <b>Private by design —</b> no commercials, no cookies, no tracking, no accounts. Works fully offline — the whole Bible is inside this file. · Build OFFLINE-v5 Your streak, position &amp; notes stay in this device's local storage and never leave it.";
+  const pv=document.createElement("div");pv.className="privacy";pv.innerHTML="ⓘ <b>Private by design —</b> no commercials, no cookies, no tracking, no accounts. Works fully offline — the whole Bible is inside this file. · Build OFFLINE-v6 Your streak, position &amp; notes stay in this device's local storage and never leave it.";
   view.appendChild(pv);
 }
 
@@ -434,8 +450,13 @@ function closeEditor(){const e=document.getElementById("noteEditor");if(e)e.remo
 function openNoteEditor(book,chapter,verse,existing){
   closeEditor();
   const wrap=document.createElement("div");wrap.className="note-editor";wrap.id="noteEditor";
-  const ref=existing?existing.ref:`${book} ${chapter}:${verse}`;
-  wrap.innerHTML=`<div class="note-card"><div style="font-weight:700;color:var(--gold);font-family:var(--serif);margin-bottom:.5rem">📝 ${ref}</div><div class="row kindsel" id="kindRow"><button data-k="personal" type="button">🏠 Personal</button><button data-k="church" type="button">⛪ Church</button><button data-k="study" type="button">🎓 Study</button></div><div class="row kindsel" id="linkRow" style="display:none;margin-top:-.3rem"><button data-l="passage" type="button">🔗 About this passage</button><button data-l="thought" type="button">💭 Just a thought</button></div><textarea id="noteText" placeholder="Write what this verse means to you…">${existing?existing.text.replace(/</g,"&lt;"):""}</textarea><div class="row" id="nrow"><button class="ghost" id="noteCancel">Cancel</button><button class="primary" id="noteSave">Save</button></div></div>`;
+  const ref=existing?existing.ref:(book?`${book} ${chapter}:${verse}`:"New note");
+  const refVal=existing&&existing.book?`${existing.book} ${existing.chapter}:${existing.verse}`:book?`${book} ${chapter}:${verse}`:"";
+  wrap.innerHTML=`<div class="note-card"><div style="font-weight:700;color:var(--gold);font-family:var(--serif);margin-bottom:.5rem">📝 ${ref}</div>
+    <div class="frow" id="kindRow" style="margin-bottom:.55rem"><button data-k="personal" type="button">🏠 Personal</button><button data-k="church" type="button">⛪ Church</button><button data-k="study" type="button">🎓 Study</button></div>
+    <input id="noteRef" type="search" placeholder="Passage — e.g. John 3:16 · leave blank for a free note" value="${refVal}">
+    <textarea id="noteText" placeholder="Write it down before it's gone…">${existing?existing.text.replace(/</g,"&lt;"):""}</textarea>
+    <div class="row" id="nrow"><button class="ghost" id="noteCancel">Cancel</button><button class="primary" id="noteSave">Save</button></div></div>`;
   document.body.appendChild(wrap);
   wrap.onclick=e=>{if(e.target===wrap)closeEditor()};
   wrap.querySelector("#noteCancel").onclick=closeEditor;
@@ -444,38 +465,43 @@ function openNoteEditor(book,chapter,verse,existing){
     if(existing.book){const gv=document.createElement("button");gv.className="ghost";gv.textContent="Go to verse";gv.onclick=()=>{closeEditor();go(`/book/${encodeURIComponent(existing.book)}/${existing.chapter}/${existing.verse}`)};row.insertBefore(gv,row.firstChild);}
     const dl=document.createElement("button");dl.className="ghost";dl.textContent="Delete";dl.onclick=()=>{notes.splice(notes.indexOf(existing),1);saveNotes();closeEditor();toast("Note deleted");if(parseHash().page==="notes")renderNotes()};row.insertBefore(dl,row.lastChild);
   }
-  const editableLink=book!==null;
   let kind=existing?(existing.kind||"personal"):settings.mode;
-  let link=existing&&existing.thought?"thought":"passage";
-  const linkRow=wrap.querySelector("#linkRow");
-  function syncLink(){linkRow.style.display=(editableLink&&kind==="personal")?"flex":"none";wrap.querySelectorAll("#linkRow button").forEach(b=>b.classList.toggle("on",b.dataset.l===link))}
-  wrap.querySelectorAll("#linkRow button").forEach(b=>b.onclick=()=>{link=b.dataset.l;syncLink()});
-  wrap.querySelectorAll("#kindRow button").forEach(b=>{if(b.dataset.k===kind)b.classList.add("on");b.onclick=()=>{wrap.querySelectorAll("#kindRow button").forEach(x=>x.classList.remove("on"));b.classList.add("on");kind=b.dataset.k;syncLink()}});
-  syncLink();
+  wrap.querySelectorAll("#kindRow button").forEach(b=>{if(b.dataset.k===kind)b.classList.add("on");b.onclick=()=>{wrap.querySelectorAll("#kindRow button").forEach(x=>x.classList.remove("on"));b.classList.add("on");kind=b.dataset.k}});
   wrap.querySelector("#noteSave").onclick=()=>{
     const txt=wrap.querySelector("#noteText").value.trim();if(!txt){closeEditor();return}
-    if(existing){existing.text=txt;existing.kind=kind;existing.ts=Date.now();
-      if(editableLink){if(kind==="personal"&&link==="thought"){existing.thought=true;existing.book=null;existing.chapter=null;existing.verse=null;existing.ref="💭 Personal thought"}else{existing.thought=false;existing.book=book;existing.chapter=chapter;existing.verse=verse;existing.ref=`${book} ${chapter}:${verse}`}}}
-    else if(kind==="personal"&&link==="thought")notes.unshift({ref:"💭 Personal thought",book:null,chapter:null,verse:null,text:txt,kind:"personal",thought:true,ts:Date.now()});
-    else notes.unshift({ref:`${book} ${chapter}:${verse}`,book,chapter,verse,text:txt,kind,ts:Date.now()});
-    saveNotes();closeEditor();toast(existing?"Note updated ✔":"Note saved on this device ✔");
+    const rs=wrap.querySelector("#noteRef").value.trim();
+    let loc=null;
+    if(rs){loc=jumpTo(rs);if(!loc){toast("Couldn't read that reference — fix it or leave blank for a free note");return}}
+    if(existing){
+      existing.text=txt;existing.kind=kind;existing.ts=Date.now();
+      if(loc){existing.book=loc.book;existing.chapter=loc.chapter;existing.verse=loc.verse;existing.ref=`${loc.book} ${loc.chapter}:${loc.verse}`;existing.thought=false}
+      else{existing.book=null;existing.chapter=null;existing.verse=null;existing.ref=kind==="church"?"Church note":kind==="study"?"Study note":"Personal thought";existing.thought=kind==="personal"}
+    }else{
+      const base={text:txt,kind,ts:Date.now()};
+      if(loc)notes.unshift(Object.assign(base,{ref:`${loc.book} ${loc.chapter}:${loc.verse}`,book:loc.book,chapter:loc.chapter,verse:loc.verse}));
+      else notes.unshift(Object.assign(base,{ref:kind==="church"?"Church note":kind==="study"?"Study note":"Personal thought",book:null,chapter:null,verse:null,thought:kind==="personal"}));
+    }
+    saveNotes();closeEditor();toast(existing?"Note updated ✔":"Note saved ✔");
+    if(parseHash().page==="notes")renderNotes();
   };
   wrap.querySelector("#noteText").focus();
 }
 async function renderNotes(){
   let filter="all";
   const draw=()=>{
-    view.innerHTML=`<h2 class="sec">My notes — on this device only</h2>
-      <div class="row kindsel" id="fRow" style="margin-bottom:.6rem"><button data-f="all" type="button">All</button><button data-f="church" type="button">⛪ Church services</button><button data-f="study" type="button">🎓 Bible studies</button><button data-f="personal" type="button">🏠 Personal</button></div>
+    view.innerHTML=`<h2 class="sec">My notes</h2>
+      <div class="frow" style="margin-bottom:.55rem"><button class="primary" id="nnew" type="button">＋ New note</button></div>
+      <div class="frow" id="fRow"><button data-f="all" type="button">All</button><button data-f="church" type="button">⛪ Church</button><button data-f="study" type="button">🎓 Study</button><button data-f="personal" type="button">🏠 Personal</button></div>
       <div class="row" style="margin-bottom:.6rem"><button class="ghost" id="nbak">⬇ Download backup</button><button class="ghost" id="nres">⬆ Restore from file</button><input type="file" id="nfile" accept=".json,application/json" style="display:none"></div>
       <div id="nroot"></div>`;
     view.querySelectorAll("#fRow button").forEach(b=>{if(b.dataset.f===filter)b.classList.add("on");b.onclick=()=>{filter=b.dataset.f;draw()}});
+    document.getElementById("nnew").onclick=()=>openNoteEditor(null,null,null,null);
     document.getElementById("nbak").onclick=downloadBackup;
     document.getElementById("nres").onclick=()=>document.getElementById("nfile").click();
     document.getElementById("nfile").onchange=e=>{if(e.target.files[0])restoreBackup(e.target.files[0])};
     const root=document.getElementById("nroot");
     const list=notes.filter(nt=>filter==="all"||(nt.kind||"personal")===filter);
-    if(!list.length){root.innerHTML=`<p style="color:var(--ink-dim)">No notes here yet. Open a chapter, tap the ✎ beside a verse, and choose a section.</p>`;return}
+    if(!list.length){root.innerHTML=`<p style="color:var(--ink-dim)">Nothing here yet — tap ＋ New note above, or tap the ✎ beside any verse while reading.</p>`;return}
     const groups={},order=[];
     list.forEach(nt=>{const g=(nt.kind==="church"||nt.kind==="study")?new Date(nt.ts).toLocaleDateString():"";if(!groups[g]){groups[g]=[];order.push(g)}groups[g].push(nt)});
     order.forEach(g=>{
@@ -725,7 +751,7 @@ function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t
 applySettings();
 if(!location.hash)history.replaceState(null,"","#/");
 render();
-setStatus(synth?`OFFLINE-v5 — ${synth.getVoices().filter(v=>v.lang.startsWith("en")).length} free English voices ready.`:"OFFLINE-v5 — open a chapter and press ▶.");
+setStatus(synth?`OFFLINE-v6 — ${synth.getVoices().filter(v=>v.lang.startsWith("en")).length} free English voices ready.`:"OFFLINE-v6 — open a chapter and press ▶.");
 </script>
 </body>
 </html>
