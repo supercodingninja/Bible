@@ -60,6 +60,19 @@ button:active{transform:scale(.96)}
 button.primary{background:var(--gold);border-color:var(--gold);color:var(--accent-contrast)}
 button.ghost{background:transparent}
 button.on{border-color:var(--gold);color:var(--gold)}
+.modes{display:grid;gap:.5rem;margin-bottom:1.2rem}
+.mcard{border:1px solid var(--line);border-radius:.8rem;padding:.7rem .85rem;background:var(--panel)}
+.mcard.cur{border-color:var(--gold);box-shadow:0 0 10px rgba(245,197,66,.25)}
+.mh{display:flex;gap:.65rem;align-items:center}
+.mi{font-size:1.35rem}
+.mt{font-weight:700;font-size:.92rem}
+.ms{font-size:.74rem;color:var(--ink-dim)}
+.jump{display:flex;gap:.4rem;margin-top:.5rem}
+.jump input{flex:1}
+.kindsel{display:flex;gap:.4rem;margin:0 0 .55rem}
+.kindsel button{font-size:.76rem;padding:.32rem .55rem}
+.kindsel button.on{border-color:var(--gold);color:var(--gold)}
+.nmark{cursor:default;font-size:.85em;opacity:.9}
 #audioCfg{animation:pulseGold 2s ease-in-out infinite}
 #audioCfg.seen{animation:none}
 @keyframes pulseGold{0%,100%{box-shadow:0 0 0 0 rgba(245,197,66,0)}50%{box-shadow:0 0 16px 3px rgba(245,197,66,.8);border-color:var(--gold);color:var(--gold)}}
@@ -209,7 +222,7 @@ const byName=n=>BOOKS.find(b=>b[0]===n);
    SETTINGS (persisted)
    ============================================================ */
 const SKEY="ikjv-lite-settings";
-const settings=Object.assign({theme:"dark",font:1.2,voice:null,rate:1,volume:1,autoScroll:true,audioSource:"auto",cloudVoice:"en-US"},JSON.parse(localStorage.getItem(SKEY)||"{}"));
+const settings=Object.assign({theme:"dark",font:1.2,voice:null,rate:1,volume:1,autoScroll:true,audioSource:"auto",cloudVoice:"en-US",mode:"personal"},JSON.parse(localStorage.getItem(SKEY)||"{}"));
 function saveSettings(){localStorage.setItem(SKEY,JSON.stringify(settings))}
 function applySettings(){
   document.body.dataset.theme=settings.theme;
@@ -229,13 +242,13 @@ function applySettings(){
    No cookies are ever set. Nothing personal leaves this device.
    ============================================================ */
 const AKEY="ikjv-lite-activity", NKEY="ikjv-lite-notes";
-const activity=Object.assign({days:[],last:null},JSON.parse(localStorage.getItem(AKEY)||"{}"));
+const activity=Object.assign({days:[],last:null,church:null,study:null},JSON.parse(localStorage.getItem(AKEY)||"{}"));
 function saveActivity(){localStorage.setItem(AKEY,JSON.stringify(activity))}
 function todayStr(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function recordRead(book,chapter,verse){
   const t=todayStr();
   if(!activity.days.includes(t)){activity.days.push(t);activity.days=activity.days.slice(-400)}
-  activity.last={book,chapter,verse:verse||1,ts:Date.now()};
+  activity[settings.mode==="personal"?"last":settings.mode]={book,chapter,verse:verse||1,ts:Date.now()};
   saveActivity();
 }
 function streak(){
@@ -254,6 +267,32 @@ function cheer(n){
 }
 const notes=JSON.parse(localStorage.getItem(NKEY)||"[]");
 function saveNotes(){localStorage.setItem(NKEY,JSON.stringify(notes))}
+const MODES=[["personal","🏠","My Reading"],["church","⛪","Church · Follow the pastor"],["study","🎓","Bible Study"]];
+const KICON={personal:"🏠",church:"⛪",study:"🎓"};
+function jumpTo(s){
+  s=s.trim().replace(/\s+/g," ");if(!s)return null;
+  const m=s.match(/^(.+?)\s+(\d+)(?::(\d+))?$/);if(!m)return null;
+  const name=m[1].toLowerCase();
+  const hit=BOOKS.find(b=>b[0].toLowerCase()===name)||BOOKS.find(b=>b[0].toLowerCase().startsWith(name));
+  if(!hit)return null;
+  return {book:hit[0],chapter:Math.min(+m[2],hit[1]),verse:+m[3]||1};
+}
+function downloadBackup(){
+  const data={app:"ikjv-lite",build:"OFFLINE-v4",exported:new Date().toISOString(),settings:Object.assign({},settings),activity,notes};
+  const blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ikjv-lite-backup.json";
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  toast("Backup downloaded — email it to yourself, then Restore it on the new device");
+}
+function restoreBackup(f){
+  const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(d.app!=="ikjv-lite"||!Array.isArray(d.notes))throw 0;
+    localStorage.setItem(SKEY,JSON.stringify(d.settings||{}));
+    localStorage.setItem(AKEY,JSON.stringify(d.activity||{}));
+    localStorage.setItem(NKEY,JSON.stringify(d.notes||[]));
+    location.reload()}catch(e){toast("That file isn't an iKJV Lite backup")}};
+  r.readAsText(f);
+}
 
 /* ============================================================
    ROUTER — #/  #/book/NAME  #/book/NAME/CH  #/book/NAME/CH/V  #/search
@@ -302,16 +341,36 @@ function renderHome(){
     });
     view.appendChild(g);
   };
+  const mc=document.createElement("div");mc.className="modes";
+  MODES.forEach(([k,ic,label])=>{
+    const pos=k==="personal"?activity.last:activity[k];
+    const c=document.createElement("div");c.className="mcard"+(settings.mode===k?" cur":"");
+    c.innerHTML=`<div class="mh"><span class="mi">${ic}</span><div><div class="mt">${label}</div><div class="ms">${pos?`Last: ${pos.book} ${pos.chapter}${pos.verse?":"+pos.verse:""}`:"No position saved yet — open a chapter in this mode"}</div></div></div>`;
+    const row=document.createElement("div");row.className="row";row.style.marginTop=".5rem";
+    const btn=document.createElement("button");btn.className="primary";btn.textContent=pos?`Continue ${pos.book} ${pos.chapter} →`:"Open Bible";
+    btn.onclick=()=>{settings.mode=k;saveSettings();pos?go(`/book/${encodeURIComponent(pos.book)}/${pos.chapter}/${pos.verse||1}`):go("/")};
+    row.appendChild(btn);c.appendChild(row);
+    if(k==="church"){
+      const jw=document.createElement("div");jw.className="jump";
+      jw.innerHTML=`<input id="pastorJump" type="search" placeholder="Follow the pastor — type John 3:16"><button class="ghost" id="pastorGo">Go</button>`;
+      c.appendChild(jw);
+      jw.querySelector("#pastorGo").onclick=()=>{const t=jumpTo(jw.querySelector("#pastorJump").value);if(t){settings.mode="church";saveSettings();go(`/book/${encodeURIComponent(t.book)}/${t.chapter}/${t.verse}`)}else toast("Couldn't find that reference — try “John 3:16” or “Psalm 23”")};
+      jw.querySelector("#pastorJump").onkeydown=e=>{if(e.key==="Enter")jw.querySelector("#pastorGo").click()};
+    }
+    mc.appendChild(c);
+  });
+  view.appendChild(mc);
   mk("Old Testament",OT); mk("New Testament",NT);
-  const pv=document.createElement("div");pv.className="privacy";pv.innerHTML="ⓘ <b>Private by design —</b> no commercials, no cookies, no tracking, no accounts. Works fully offline — the whole Bible is inside this file. · Build OFFLINE-v3 Your streak, position &amp; notes stay in this device's local storage and never leave it.";
+  const pv=document.createElement("div");pv.className="privacy";pv.innerHTML="ⓘ <b>Private by design —</b> no commercials, no cookies, no tracking, no accounts. Works fully offline — the whole Bible is inside this file. · Build OFFLINE-v4 Your streak, position &amp; notes stay in this device's local storage and never leave it.";
   view.appendChild(pv);
 }
 
 async function renderChapter(){
   const {book,chapter,verse}=route;
-  view.innerHTML=`<div class="crumb"><button class="ghost" id="back">← Books</button><span class="bk">${book}</span></div>
+  view.innerHTML=`<div class="crumb"><button class="ghost" id="back">← Books</button><span class="bk">${book}</span><button class="ghost" id="modeChip" style="margin-left:auto">${KICON[settings.mode]} ${MODES.find(m=>m[0]===settings.mode)[2]}</button></div>
     <div class="chips" id="chips"></div><div class="passage" id="passage"><p style="color:var(--ink-dim)">Loading ${book} ${chapter}…</p></div>`;
   document.getElementById("back").onclick=()=>go("/");
+  document.getElementById("modeChip").onclick=()=>{const i=MODES.findIndex(m=>m[0]===settings.mode);settings.mode=MODES[(i+1)%MODES.length][0];saveSettings();toast("Mode: "+MODES[(i+1)%MODES.length][2]+" — notes tagged "+KICON[settings.mode]);renderChapter()};
   const chips=document.getElementById("chips");
   for(let c=1;c<=byName(book)[1];c++){
     const b=document.createElement("button");b.textContent=c;
@@ -330,7 +389,8 @@ async function renderChapter(){
     const s=document.createElement("span");
     s.className="v"+(i===0?" dropcap":"");
     s.dataset.i=i;s.id="v"+v;
-    s.innerHTML=`<span class="vn">${v}</span>${t}<span class="notebtn" title="Add a note">✎</span> `;
+    const mk2=notes.filter(n=>n.book===book&&n.chapter===chapter&&n.verse===v);
+    s.innerHTML=`<span class="vn">${v}</span>${t}${mk2.map(n=>`<span class="nmark" title="${(MODES.find(m=>m[0]===(n.kind||"personal"))||MODES[0])[2]} note — tap ✎ to edit">${KICON[n.kind||"personal"]}</span>`).join("")}<span class="notebtn" title="Add a note">✎</span> `;
     s.onclick=()=>{ if(audio.book===book&&audio.chapter===chapter&&audio.playing){speakFrom(i)} else {audio.book=book;audio.chapter=chapter;audio.playing=false;getChapter(book,chapter).then(vs=>{audio.verses=vs;speakFrom(i)})} };
     s.querySelector(".notebtn").onclick=(ev)=>{ev.stopPropagation();openNoteEditor(book,chapter,v)};
     ps.appendChild(s);
@@ -374,7 +434,7 @@ function openNoteEditor(book,chapter,verse,existing){
   closeEditor();
   const wrap=document.createElement("div");wrap.className="note-editor";wrap.id="noteEditor";
   const ref=existing?existing.ref:`${book} ${chapter}:${verse}`;
-  wrap.innerHTML=`<div class="note-card"><div style="font-weight:700;color:var(--gold);font-family:var(--serif);margin-bottom:.5rem">📝 ${ref}</div><textarea id="noteText" placeholder="Write what this verse means to you…">${existing?existing.text.replace(/</g,"&lt;"):""}</textarea><div class="row" id="nrow"><button class="ghost" id="noteCancel">Cancel</button><button class="primary" id="noteSave">Save</button></div></div>`;
+  wrap.innerHTML=`<div class="note-card"><div style="font-weight:700;color:var(--gold);font-family:var(--serif);margin-bottom:.5rem">📝 ${ref}</div><div class="row kindsel" id="kindRow"><button data-k="personal" type="button">🏠 Personal</button><button data-k="church" type="button">⛪ Church</button><button data-k="study" type="button">🎓 Study</button></div><textarea id="noteText" placeholder="Write what this verse means to you…">${existing?existing.text.replace(/</g,"&lt;"):""}</textarea><div class="row" id="nrow"><button class="ghost" id="noteCancel">Cancel</button><button class="primary" id="noteSave">Save</button></div></div>`;
   document.body.appendChild(wrap);
   wrap.onclick=e=>{if(e.target===wrap)closeEditor()};
   wrap.querySelector("#noteCancel").onclick=closeEditor;
@@ -383,22 +443,27 @@ function openNoteEditor(book,chapter,verse,existing){
     const gv=document.createElement("button");gv.className="ghost";gv.textContent="Go to verse";gv.onclick=()=>{closeEditor();go(`/book/${encodeURIComponent(existing.book)}/${existing.chapter}/${existing.verse}`)};row.insertBefore(gv,row.firstChild);
     const dl=document.createElement("button");dl.className="ghost";dl.textContent="Delete";dl.onclick=()=>{notes.splice(notes.indexOf(existing),1);saveNotes();closeEditor();toast("Note deleted");if(parseHash().page==="notes")renderNotes()};row.insertBefore(dl,row.lastChild);
   }
+  let kind=existing?(existing.kind||"personal"):settings.mode;
+  wrap.querySelectorAll("#kindRow button").forEach(b=>{if(b.dataset.k===kind)b.classList.add("on");b.onclick=()=>{wrap.querySelectorAll("#kindRow button").forEach(x=>x.classList.remove("on"));b.classList.add("on");kind=b.dataset.k}});
   wrap.querySelector("#noteSave").onclick=()=>{
     const txt=wrap.querySelector("#noteText").value.trim();if(!txt){closeEditor();return}
-    if(existing){existing.text=txt;existing.ts=Date.now()}
-    else notes.unshift({ref:`${book} ${chapter}:${verse}`,book,chapter,verse,text:txt,ts:Date.now()});
+    if(existing){existing.text=txt;existing.kind=kind;existing.ts=Date.now()}
+    else notes.unshift({ref:`${book} ${chapter}:${verse}`,book,chapter,verse,text:txt,kind,ts:Date.now()});
     saveNotes();closeEditor();toast(existing?"Note updated ✔":"Note saved on this device ✔");
   };
   wrap.querySelector("#noteText").focus();
 }
 async function renderNotes(){
-  view.innerHTML=`<h2 class="sec">My notes — on this device only</h2><div id="nroot"></div>`;
+  view.innerHTML=`<h2 class="sec">My notes — on this device only</h2><div class="row" style="margin-bottom:.6rem"><button class="ghost" id="nbak">⬇ Download backup</button><button class="ghost" id="nres">⬆ Restore from file</button><input type="file" id="nfile" accept=".json,application/json" style="display:none"></div><div id="nroot"></div>`;
+  document.getElementById("nbak").onclick=downloadBackup;
+  document.getElementById("nres").onclick=()=>document.getElementById("nfile").click();
+  document.getElementById("nfile").onchange=e=>{if(e.target.files[0])restoreBackup(e.target.files[0])};
   const root=document.getElementById("nroot");
   if(!notes.length){root.innerHTML=`<p style="color:var(--ink-dim)">No notes yet. Open a chapter and tap the ✎ beside any verse.</p>`;return}
   const list=document.createElement("div");list.className="notes-list";
   notes.forEach(nt=>{
     const d=document.createElement("div");d.className="note";
-    d.innerHTML=`<div class="ref">${nt.ref}</div><div class="txt">${nt.text.replace(/</g,"&lt;")}</div><div class="date">${new Date(nt.ts).toLocaleDateString()} · tap to edit or jump</div>`;
+    d.innerHTML=`<div class="ref">${KICON[nt.kind||"personal"]} ${nt.ref}</div><div class="txt">${nt.text.replace(/</g,"&lt;")}</div><div class="date">${new Date(nt.ts).toLocaleDateString()} · tap to edit or jump</div>`;
     d.onclick=()=>openNoteEditor(null,null,null,nt);
     list.appendChild(d);
   });
@@ -407,10 +472,13 @@ async function renderNotes(){
 function showPrivacy(){
   closeEditor();
   const wrap=document.createElement("div");wrap.className="note-editor";wrap.id="noteEditor";
-  wrap.innerHTML=`<div class="note-card"><div style="font-weight:700;color:var(--gold);font-family:var(--serif);margin-bottom:.5rem">ⓘ Your privacy — locked down</div><div style="font-size:.88rem;line-height:1.7;color:var(--ink)">• <b>No commercials, no ads.</b><br>• <b>No cookies</b> are ever set.<br>• <b>No tracking</b> — no analytics, no fingerprinting, no third-party scripts.<br>• <b>No accounts, no personal info</b> — there is no server to receive it.<br>• Settings, streak, position &amp; notes live only in <b>this device's local storage</b>.<br>• Works 100% offline — the complete King James text (66 books, 31,102 verses) is built into this single file; the app makes <b>zero network calls</b>.<br>• Wipe everything anytime via your browser's "clear site data" — or right here:</div><div class="row"><button class="ghost" id="pvWipe">Delete all my data on this device</button><button class="primary" id="pvOk">Got it</button></div></div>`;
+  wrap.innerHTML=`<div class="note-card"><div style="font-weight:700;color:var(--gold);font-family:var(--serif);margin-bottom:.5rem">ⓘ Your privacy — locked down</div><div style="font-size:.88rem;line-height:1.7;color:var(--ink)">• <b>No commercials, no ads.</b><br>• <b>No cookies</b> are ever set.<br>• <b>No tracking</b> — no analytics, no fingerprinting, no third-party scripts.<br>• <b>No accounts, no personal info</b> — there is no server to receive it.<br>• Settings, streak, position &amp; notes live only in <b>this device's local storage</b>.<br>• Works 100% offline — the complete King James text (66 books, 31,102 verses) is built into this single file; the app makes <b>zero network calls</b>.<br>• Wipe everything anytime via your browser's "clear site data" — or right here.<br>• <b>Portable backup</b> — download a file with your notes, streak &amp; every reading position. Email it to yourself or save it to your cloud drive, then “Restore” it on any new device and pick up exactly where you left off. Nothing is uploaded — the file itself is the backup.</div><div class="row"><button class="ghost" id="pvBak">⬇ Download backup</button><button class="ghost" id="pvRestore">⬆ Restore from file</button><input type="file" id="pvFile" accept=".json,application/json" style="display:none"></div><div class="row"><button class="ghost" id="pvWipe">Delete all my data on this device</button><button class="primary" id="pvOk">Close</button></div></div>`;
   document.body.appendChild(wrap);
   wrap.onclick=e=>{if(e.target===wrap)closeEditor()};
   wrap.querySelector("#pvOk").onclick=closeEditor;
+  wrap.querySelector("#pvBak").onclick=downloadBackup;
+  wrap.querySelector("#pvRestore").onclick=()=>wrap.querySelector("#pvFile").click();
+  wrap.querySelector("#pvFile").onchange=e=>{if(e.target.files[0])restoreBackup(e.target.files[0])};
   wrap.querySelector("#pvWipe").onclick=()=>{
     localStorage.clear();
     const req=indexedDB.deleteDatabase("ikjv-lite");
@@ -633,7 +701,7 @@ function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t
 applySettings();
 if(!location.hash)history.replaceState(null,"","#/");
 render();
-setStatus(synth?`OFFLINE-v3 — ${synth.getVoices().filter(v=>v.lang.startsWith("en")).length} free English voices ready.`:"OFFLINE-v3 — open a chapter and press ▶.");
+setStatus(synth?`OFFLINE-v4 — ${synth.getVoices().filter(v=>v.lang.startsWith("en")).length} free English voices ready.`:"OFFLINE-v4 — open a chapter and press ▶.");
 </script>
 </body>
 </html>
