@@ -60,6 +60,9 @@ button:active{transform:scale(.96)}
 button.primary{background:var(--gold);border-color:var(--gold);color:var(--accent-contrast)}
 button.ghost{background:transparent}
 button.on{border-color:var(--gold);color:var(--gold)}
+#audioCfg{animation:pulseGold 2s ease-in-out infinite}
+#audioCfg.seen{animation:none}
+@keyframes pulseGold{0%,100%{box-shadow:0 0 0 0 rgba(245,197,66,0)}50%{box-shadow:0 0 16px 3px rgba(245,197,66,.8);border-color:var(--gold);color:var(--gold)}}
 /* ---------- main ---------- */
 main{max-width:var(--maxw);margin:0 auto;padding:1.2rem 1rem 11rem}
 h2.sec{font-family:var(--serif);font-size:1.05rem;color:var(--gold);letter-spacing:.14em;text-transform:uppercase;margin:1.6rem 0 .6rem;border-bottom:1px solid var(--line);padding-bottom:.35rem}
@@ -300,7 +303,7 @@ function renderHome(){
     view.appendChild(g);
   };
   mk("Old Testament",OT); mk("New Testament",NT);
-  const pv=document.createElement("div");pv.className="privacy";pv.innerHTML="ⓘ <b>Private by design —</b> no commercials, no cookies, no tracking, no accounts. Works fully offline — the whole Bible is inside this file. Your streak, position &amp; notes stay in this device's local storage and never leave it.";
+  const pv=document.createElement("div");pv.className="privacy";pv.innerHTML="ⓘ <b>Private by design —</b> no commercials, no cookies, no tracking, no accounts. Works fully offline — the whole Bible is inside this file. · Build OFFLINE-v3 Your streak, position &amp; notes stay in this device's local storage and never leave it.";
   view.appendChild(pv);
 }
 
@@ -485,7 +488,7 @@ srcSel.onchange=()=>{settings.audioSource=srcSel.value;saveSettings();fillVoiceS
 rateSel.oninput=()=>{cloud.playbackRate=+rateSel.value;settings.rate=+rateSel.value;document.getElementById("rateVal").textContent=(+rateSel.value).toFixed(2).replace(/\.?0+$/,"")+"×"};
 rateSel.onchange=()=>{saveSettings();if(audio.engine==="device"&&audio.book&&audio.verses.length&&audio.playing&&!audio.paused){const i=audio.i;stopAudio(true);speakFrom(i)}};
 volSel.oninput=()=>{cloud.volume=+volSel.value;settings.volume=+volSel.value;document.getElementById("volVal").textContent=Math.round(volSel.value*100)+"%"};
-volSel.onchange=()=>{saveSettings()};
+volSel.onchange=()=>{saveSettings();if(audio.engine==="device"&&synth&&audio.playing&&!audio.paused){synth.cancel();const i=audio.i;audio.playing=false;speakFrom(i)}};
 autoScroll.onchange=()=>{settings.autoScroll=autoScroll.checked;saveSettings()};
 
 function pickVoice(){return synth.getVoices().find(v=>v.name===settings.voice)||null}
@@ -509,6 +512,7 @@ function speakFrom(i){
   if(!synth){finishChapter();setStatus("No speech engine on this device — connect to the internet for cloud voices.");return}
   synth.cancel();
   const v=pickVoice();
+  const kick=()=>{setTimeout(step,60)}; // keep speak() out of cancel()'s tick (iOS swallows it otherwise)
   const step=()=>{
     if(!audio.playing||audio.i>=audio.verses.length){finishChapter();return}
     const {v:n,t}=audio.verses[audio.i];
@@ -519,7 +523,7 @@ function speakFrom(i){
     u.onerror=e=>{if(e.error!=="interrupted"&&e.error!=="canceled"){audio.i++;step()}};
     synth.speak(u);
   };
-  step();
+  kick();
 }
 function splitChunks(t,max){
   const out=[];let s=t;
@@ -569,24 +573,30 @@ playBtn.onclick=()=>{
 document.getElementById("stopBtn").onclick=()=>stopAudio();
 const drawer=document.getElementById("audioDrawer"),audiobar=document.getElementById("audiobar");
 document.getElementById("audioCfg").onclick=()=>{
+  document.getElementById("audioCfg").classList.add("seen");
   drawer.classList.toggle("open");
   audiobar.style.bottom=drawer.classList.contains("open")?drawer.offsetHeight+"px":"";
   document.getElementById("audioCfg").classList.toggle("on",drawer.classList.contains("open"));
 };
 window.addEventListener("resize",()=>{if(drawer.classList.contains("open"))audiobar.style.bottom=drawer.offsetHeight+"px"});
 document.getElementById("testVoice").onclick=()=>{
-  audio.playing=false;audio.paused=false;playBtn.textContent="▶";
+  stopAudio(true); // cleanly stop any playback, restore buttons — test never touches player state after this
   const line="For God so loved the world, that he gave his only begotten Son.";
   if(cloudOn()){
-    cloud.onended=null;cloud.onerror=()=>toast("Cloud voice unreachable — check internet");
+    const pe=cloud.onended,pp=cloud.onplaying,perr=cloud.onerror;
+    const restore=()=>{cloud.onended=pe;cloud.onplaying=pp;cloud.onerror=perr};
+    cloud.onended=restore;
+    cloud.onerror=()=>{restore();cloudDead=true;fillVoiceSel();toast("Cloud voice unreachable — check internet")};
     cloud.src=cloudURL(line);cloud.playbackRate=settings.rate;cloud.volume=settings.volume;cloud.play().catch(()=>{});
     setStatus("Testing cloud voice: "+(settings.cloudVoice||"en-US"));return;
   }
   if(!synth){toast("No device speech engine");return}
   synth.cancel();
-  const u=new SpeechSynthesisUtterance(line);
-  const v=pickVoice();if(v)u.voice=v;u.rate=settings.rate;u.volume=settings.volume;
-  synth.speak(u);setStatus("Testing voice: "+(v?v.name:"device default"));
+  setTimeout(()=>{ // iOS Safari swallows speak() if it lands in the same tick as cancel()
+    const u=new SpeechSynthesisUtterance(line);
+    const v=pickVoice();if(v)u.voice=v;u.rate=settings.rate;u.volume=settings.volume;u.lang=v?v.lang:"en-US";
+    synth.speak(u);setStatus("Testing voice: "+(v?v.name:"device default"));
+  },80);
 };
 document.getElementById("reloadVoices").onclick=()=>{loadVoices();setStatus("Voice list refreshed — "+voiceSel.options.length+" English voices found on this device.")};
 document.addEventListener("keydown",e=>{
@@ -623,7 +633,7 @@ function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t
 applySettings();
 if(!location.hash)history.replaceState(null,"","#/");
 render();
-if(synth)setStatus(`Ready — ${synth.getVoices().filter(v=>v.lang.startsWith("en")).length} free English voices on this device.`);
+setStatus(synth?`OFFLINE-v3 — ${synth.getVoices().filter(v=>v.lang.startsWith("en")).length} free English voices ready.`:"OFFLINE-v3 — open a chapter and press ▶.");
 </script>
 </body>
 </html>
