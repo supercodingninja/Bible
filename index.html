@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b10">
+<title>iKJV Lite — Read &amp; Hear the King James Bible</title>
+<style>
+/* ============================================================
+   iKJV LITE — single-file KJV reader + free voice read-aloud
+   HDR default: high-contrast, vivid gold on deep black.
+   ============================================================ */
+:root{
+  --bg:#0b0b10;            /* deep HDR black */
+  --bg2:#12121a;
+  --panel:#181822;
+  --ink:#f4f1e8;           /* warm high-contrast text */
+  --ink-dim:#b9b4a5;
+  --gold:#f5c542;          /* HDR gold */
+  --gold-soft:#8a6d1f;
+  --line:#2c2c3a;
+  --accent-contrast:#0b0b10;
+  --serif:Georgia,'Iowan Old Style','Times New Roman',serif;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --reader-size:1.2rem;
+  --maxw:46rem;
+}
+[data-theme="day"]{
+  --bg:#fdfcf7; --bg2:#f4f1e6; --panel:#ffffff;
+  --ink:#161510; --ink-dim:#5c5748;
+  --gold:#8a6400; --gold-soft:#d9c48a;
+  --line:#e2dcc9; --accent-contrast:#ffffff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:var(--sans); min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+/* ---------- header ---------- */
+header{
+  position:sticky; top:0; z-index:50;
+  background:color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.hwrap{max-width:var(--maxw);margin:0 auto;padding:.6rem 1rem;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.brand{font-family:var(--serif);font-weight:700;font-size:1.25rem;letter-spacing:.02em;color:var(--gold);cursor:pointer;user-select:none}
+.brand small{display:block;font-family:var(--sans);font-weight:600;font-size:.58rem;letter-spacing:.32em;color:var(--ink-dim);text-transform:uppercase}
+.hbtns{margin-left:auto;display:flex;gap:.35rem;flex-wrap:wrap}
+button{
+  font-family:var(--sans);font-size:.82rem;font-weight:600;
+  color:var(--ink);background:var(--panel);
+  border:1px solid var(--line);border-radius:.55rem;
+  padding:.42rem .7rem;cursor:pointer;transition:transform .08s ease,border-color .15s;
+}
+button:hover{border-color:var(--gold)}
+button:active{transform:scale(.96)}
+button.primary{background:var(--gold);border-color:var(--gold);color:var(--accent-contrast)}
+button.ghost{background:transparent}
+button.on{border-color:var(--gold);color:var(--gold)}
+/* ---------- main ---------- */
+main{max-width:var(--maxw);margin:0 auto;padding:1.2rem 1rem 11rem}
+h2.sec{font-family:var(--serif);font-size:1.05rem;color:var(--gold);letter-spacing:.14em;text-transform:uppercase;margin:1.6rem 0 .6rem;border-bottom:1px solid var(--line);padding-bottom:.35rem}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:.45rem}
+.bgrid button{text-align:left;font-family:var(--serif);font-size:.95rem;padding:.55rem .65rem;display:flex;justify-content:space-between;align-items:baseline}
+.bgrid button span.n{color:var(--ink-dim);font-family:var(--sans);font-size:.68rem;font-weight:600}
+/* ---------- chapter ---------- */
+.crumb{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.8rem}
+.crumb .bk{font-family:var(--serif);font-size:1.5rem;color:var(--gold)}
+.chips{display:flex;flex-wrap:wrap;gap:.3rem;margin:.4rem 0 1.2rem}
+.chips button{min-width:2.4rem;padding:.4rem .2rem;font-size:.8rem}
+.chips button.cur{background:var(--gold);border-color:var(--gold);color:var(--accent-contrast)}
+.passage{font-family:var(--serif);font-size:var(--reader-size);line-height:1.85;text-align:justify}
+.v{display:inline;cursor:pointer;border-radius:.3rem;transition:background .2s;padding:.05rem .1rem}
+.v:hover{background:color-mix(in srgb, var(--gold) 22%, transparent)}
+.v.now{background:color-mix(in srgb, var(--gold) 32%, transparent);box-shadow:0 0 0 2px color-mix(in srgb, var(--gold) 55%, transparent)}
+.vn{font-family:var(--sans);font-size:.58em;font-weight:700;color:var(--gold);vertical-align:super;letter-spacing:.03em;margin-right:.18em;font-variant-numeric:oldstyle-nums}
+.dropcap::first-letter{
+  font-size:3.1em;float:left;line-height:.82;
+  padding:.06em .12em 0 0;color:var(--gold);font-weight:700;font-family:var(--serif);
+}
+h3.psalm{font-family:var(--serif);text-align:center;color:var(--ink-dim);font-style:italic;font-size:.95em;margin:.9rem 0}
+/* ---------- search ---------- */
+.sbox{display:flex;gap:.5rem;margin:.8rem 0}
+.sbox input{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:.55rem;color:var(--ink);padding:.55rem .8rem;font-size:1rem;font-family:var(--sans)}
+.sbox input:focus{outline:none;border-color:var(--gold)}
+.hit{border:1px solid var(--line);border-radius:.6rem;padding:.6rem .8rem;margin-bottom:.5rem;cursor:pointer;background:var(--panel)}
+.hit:hover{border-color:var(--gold)}
+.hit .ref{font-size:.75rem;font-weight:700;color:var(--gold);letter-spacing:.05em;text-transform:uppercase;margin-bottom:.15rem}
+.hit .txt{font-family:var(--serif);font-size:.95rem;color:var(--ink)}
+.hit mark{background:var(--gold);color:#111;border-radius:.15rem;padding:0 .1em}
+.progress{height:.5rem;background:var(--panel);border:1px solid var(--line);border-radius:.5rem;overflow:hidden;margin:.6rem 0}
+.progress i{display:block;height:100%;background:var(--gold);width:0%;transition:width .15s}
+/* ---------- audio bar ---------- */
+#audiobar{
+  position:fixed;left:0;right:0;bottom:0;z-index:60;
+  background:color-mix(in srgb, var(--panel) 92%, transparent);
+  backdrop-filter:blur(12px);border-top:1px solid var(--gold-soft);
+  padding:.55rem .8rem calc(.55rem + env(safe-area-inset-bottom));
+}
+.awrap{max-width:var(--maxw);margin:0 auto;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+#playBtn{width:2.7rem;height:2.7rem;border-radius:50%;font-size:1.05rem;display:grid;place-items:center;padding:0}
+#status{flex-basis:100%;font-size:.72rem;color:var(--ink-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+select{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:.5rem;padding:.42rem .4rem;font-size:.8rem;max-width:11rem}
+/* ---------- streak / resume ---------- */
+.streak{background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 16%,var(--panel)),var(--panel));border:1px solid var(--gold-soft);border-radius:.8rem;padding:.9rem 1rem;margin-bottom:1.2rem;display:flex;align-items:center;gap:.9rem;flex-wrap:wrap}
+.streak .fl{font-size:2rem}
+.streak .big{font-family:var(--serif);font-size:1.3rem;color:var(--gold);font-weight:700}
+.streak .sub{font-size:.8rem;color:var(--ink-dim)}
+/* ---------- notes ---------- */
+.notebtn{opacity:.25;font-size:.6em;cursor:pointer;margin-left:.2em;border:none;background:none;padding:0 .1em;color:var(--gold)}
+.v:hover .notebtn{opacity:1}
+.note-editor{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:80;padding:1rem}
+.note-card{background:var(--panel);border:1px solid var(--gold-soft);border-radius:.8rem;max-width:30rem;width:100%;padding:1rem}
+.note-card textarea{width:100%;min-height:7rem;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:.5rem;padding:.6rem;font-family:var(--serif);font-size:1rem;resize:vertical}
+.note-card .row{display:flex;gap:.5rem;justify-content:flex-end;margin-top:.6rem;flex-wrap:wrap}
+.notes-list .note{border:1px solid var(--line);border-radius:.6rem;padding:.6rem .8rem;margin-bottom:.5rem;background:var(--panel);cursor:pointer}
+.notes-list .note:hover{border-color:var(--gold)}
+.notes-list .ref{font-size:.72rem;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.05em}
+.notes-list .txt{font-family:var(--serif);margin:.15rem 0}
+.notes-list .date{font-size:.68rem;color:var(--ink-dim)}
+.privacy{border:1px dashed var(--line);border-radius:.6rem;padding:.7rem .9rem;font-size:.75rem;color:var(--ink-dim);line-height:1.5;margin-top:1.4rem}
+/* ---------- audio drawer ---------- */
+#audioDrawer{display:none;position:fixed;left:0;right:0;bottom:0;z-index:65;background:var(--panel);border-top:1px solid var(--gold-soft);padding:.7rem .8rem calc(.7rem + env(safe-area-inset-bottom));box-shadow:0 -8px 24px rgba(0,0,0,.35)}
+#audioDrawer.open{display:block}
+#audioDrawer .dwrap{max-width:var(--maxw);margin:0 auto;display:flex;flex-direction:column;gap:.55rem}
+#audioDrawer .drow{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+#audioDrawer label{font-size:.8rem;font-weight:600;min-width:6.5rem;color:var(--ink-dim)}
+#audioDrawer label b{color:var(--gold)}
+#audioDrawer input[type=range]{flex:1;accent-color:var(--gold);min-width:8rem}
+#audioDrawer input[type=checkbox]{width:1.1rem;height:1.1rem;accent-color:var(--gold)}
+#audioDrawer .mini{font-size:.72rem;color:var(--ink-dim)}
+#audioDrawer select{flex:1;min-width:10rem;max-width:100%}
+/* ---------- toast ---------- */
+#toast{position:fixed;left:50%;bottom:6.5rem;transform:translateX(-50%);background:var(--gold);color:#111;font-weight:600;font-size:.85rem;padding:.55rem 1rem;border-radius:.6rem;opacity:0;pointer-events:none;transition:opacity .25s;z-index:70;max-width:90vw;text-align:center}
+@media (max-width:480px){ :root{--reader-size:1.12rem} .brand{font-size:1.05rem} }
+</style>
+</head>
+<body data-theme="dark">
+
+<header>
+  <div class="hwrap">
+    <div class="brand" id="brand">iKJV<small>Lite · King James</small></div>
+    <div class="hbtns">
+      <button id="navBooks" class="ghost">📖 Books</button>
+      <button id="navSearch" class="ghost">🔍 Search</button>
+      <button id="navNotes" class="ghost">📝 Notes</button>
+      <button id="navPrivacy" class="ghost" title="Privacy">ⓘ</button>
+      <button id="themeBtn" class="ghost" title="Toggle day / HDR night">🌗</button>
+      <button id="fontDown" class="ghost" title="Smaller text">A−</button>
+      <button id="fontUp" class="ghost" title="Larger text">A+</button>
+    </div>
+  </div>
+</header>
+
+<main id="view" aria-live="polite"></main>
+
+<div id="audiobar">
+  <div class="awrap">
+    <button id="playBtn" class="primary" title="Play / pause (spacebar)">▶</button>
+    <button id="stopBtn" title="Stop">⏹</button>
+    <span id="status">Ready — open a chapter and press ▶ to hear it read aloud, free.</span>
+    <button id="audioCfg" class="ghost" title="Voice, speed &amp; more">🎧 Audio</button>
+  </div>
+</div>
+
+<div id="audioDrawer">
+  <div class="dwrap">
+    <div class="drow"><label>Voice</label><select id="voiceSel"></select><button class="ghost" id="testVoice" title="Preview this voice">🔊 Test</button><button class="ghost" id="reloadVoices" title="Reload voice list">🔄</button></div>
+    <div class="drow"><label>Speed <b id="rateVal">1×</b></label><input type="range" id="rateSel" min="0.5" max="2" step="0.05" value="1"></div>
+    <div class="drow"><label>Volume <b id="volVal">100%</b></label><input type="range" id="volSel" min="0" max="1" step="0.05" value="1"></div>
+    <div class="drow"><label>Auto-follow</label><input type="checkbox" id="autoScroll" checked> <span class="mini">keep the spoken verse in view</span></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   DATA — 66 books, chapter counts, testament
+   ============================================================ */
+const BOOKS=[
+["Genesis",50,0],["Exodus",40,0],["Leviticus",27,0],["Numbers",36,0],["Deuteronomy",34,0],
+["Joshua",24,0],["Judges",21,0],["Ruth",4,0],["1 Samuel",31,0],["2 Samuel",24,0],
+["1 Kings",22,0],["2 Kings",25,0],["1 Chronicles",29,0],["2 Chronicles",36,0],["Ezra",10,0],
+["Nehemiah",13,0],["Esther",10,0],["Job",42,0],["Psalms",150,0],["Proverbs",31,0],
+["Ecclesiastes",12,0],["Song of Solomon",8,0],["Isaiah",66,0],["Jeremiah",52,0],["Lamentations",5,0],
+["Ezekiel",48,0],["Daniel",12,0],["Hosea",14,0],["Joel",3,0],["Amos",9,0],
+["Obadiah",1,0],["Jonah",4,0],["Micah",7,0],["Nahum",3,0],["Habakkuk",3,0],
+["Zephaniah",3,0],["Haggai",2,0],["Zechariah",14,0],["Malachi",4,0],
+["Matthew",28,1],["Mark",16,1],["Luke",24,1],["John",21,1],["Acts",28,1],
+["Romans",16,1],["1 Corinthians",16,1],["2 Corinthians",13,1],["Galatians",6,1],["Ephesians",6,1],
+["Philippians",4,1],["Colossians",4,1],["1 Thessalonians",5,1],["2 Thessalonians",3,1],["1 Timothy",6,1],
+["2 Timothy",4,1],["Titus",3,1],["Philemon",1,1],["Hebrews",13,1],["James",5,1],
+["1 Peter",5,1],["2 Peter",3,1],["1 John",5,1],["2 John",1,1],["3 John",1,1],
+["Jude",1,1],["Revelation",22,1]
+];
+const OT=BOOKS.filter(b=>b[2]===0), NT=BOOKS.filter(b=>b[2]===1);
+const byName=n=>BOOKS.find(b=>b[0]===n);
+
+/* ============================================================
+   SETTINGS (persisted)
+   ============================================================ */
+const SKEY="ikjv-lite-settings";
+const settings=Object.assign({theme:"dark",font:1.2,voice:null,rate:1,volume:1,autoScroll:true},JSON.parse(localStorage.getItem(SKEY)||"{}"));
+function saveSettings(){localStorage.setItem(SKEY,JSON.stringify(settings))}
+function applySettings(){
+  document.body.dataset.theme=settings.theme;
+  document.documentElement.style.setProperty("--reader-size",settings.font+"rem");
+  document.querySelector('meta[name="theme-color"]').content=settings.theme==="dark"?"#0b0b10":"#fdfcf7";
+  rateSel.value=settings.rate;
+  document.getElementById("rateVal").textContent=(+settings.rate).toFixed(2).replace(/\.?0+$/,"")+"×";
+  volSel.value=settings.volume;
+  document.getElementById("volVal").textContent=Math.round(settings.volume*100)+"%";
+  autoScroll.checked=settings.autoScroll;
+  if(settings.voice) voiceSel.value=settings.voice;
+}
+
+/* ============================================================
+   ON-DEVICE ONLY — activity (streak + position) & notes.
+   No cookies are ever set. Nothing personal leaves this device.
+   ============================================================ */
+const AKEY="ikjv-lite-activity", NKEY="ikjv-lite-notes";
+const activity=Object.assign({days:[],last:null},JSON.parse(localStorage.getItem(AKEY)||"{}"));
+function saveActivity(){localStorage.setItem(AKEY,JSON.stringify(activity))}
+function todayStr(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function recordRead(book,chapter,verse){
+  const t=todayStr();
+  if(!activity.days.includes(t)){activity.days.push(t);activity.days=activity.days.slice(-400)}
+  activity.last={book,chapter,verse:verse||1,ts:Date.now()};
+  saveActivity();
+}
+function streak(){
+  const set=new Set(activity.days);let n=0;const d=new Date();
+  if(!set.has(todayStr()))d.setDate(d.getDate()-1);
+  while(set.has(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"))){n++;d.setDate(d.getDate()-1)}
+  return n;
+}
+function cheer(n){
+  if(n>=30)return "A month of daily bread. Unstoppable.";
+  if(n>=14)return "Two weeks straight — this is who you are now.";
+  if(n>=7)return "One full week. Guard the flame.";
+  if(n>=3)return "Momentum is building. Don't break the chain.";
+  if(n>=1)return "Day one done. Come back tomorrow.";
+  return "Open any chapter today to light the flame.";
+}
+const notes=JSON.parse(localStorage.getItem(NKEY)||"[]");
+function saveNotes(){localStorage.setItem(NKEY,JSON.stringify(notes))}
+
+/* ============================================================
+   ROUTER — #/  #/book/NAME  #/book/NAME/CH  #/book/NAME/CH/V  #/search
+   ============================================================ */
+const view=document.getElementById("view");
+let route={book:null,chapter:null,verse:null};
+function parseHash(){
+  const p=location.hash.replace(/^#\/?/,"").split("/").filter(Boolean).map(decodeURIComponent);
+  if(p[0]==="search") return {page:"search"};
+  if(p[0]==="notes") return {page:"notes"};
+  if(p[0]==="book"&&byName(p[1])) return {page:"chapter",book:p[1],chapter:Math.min(Math.max(1,+p[2]||1),byName(p[1])[1]),verse:+p[3]||null};
+  return {page:"home"};
+}
+function go(h){location.hash=h}
+window.addEventListener("hashchange",render);
+
+/* ============================================================
+   CHAPTER FETCH — bible-api.com (free, no key, public-domain KJV)
+   + localStorage cache so re-reads are instant
+   ============================================================ */
+async function getChapter(book,ch){
+  const key=`ikjv-lite:${book}:${ch}`;
+  const hit=localStorage.getItem(key);
+  if(hit) return JSON.parse(hit);
+  const res=await fetch(`https://bible-api.com/data/kjv/${encodeURIComponent(book)}/${ch}`);
+  if(!res.ok) throw new Error("Could not load "+book+" "+ch+" — check connection.");
+  const data=await res.json();
+  const verses=data.verses.map(v=>({v:v.verse,t:v.text.trim()}));
+  try{localStorage.setItem(key,JSON.stringify(verses))}catch(e){/* cache full — read online */}
+  return verses;
+}
+
+/* ============================================================
+   RENDERERS
+   ============================================================ */
+function renderHome(){
+  view.innerHTML="";
+  const n=streak(),readToday=activity.days.includes(todayStr());
+  const card=document.createElement("div");card.className="streak";
+  card.innerHTML=`<span class="fl">${n>0?"🔥":"🕯️"}</span><div><div class="big">${n}-day streak${readToday?" · read today ✔":""}</div><div class="sub">${cheer(n)}</div></div>`;
+  if(activity.last){const r=document.createElement("button");r.className="primary";r.style.marginLeft="auto";r.textContent=`Continue: ${activity.last.book} ${activity.last.chapter} →`;r.onclick=()=>go(`/book/${encodeURIComponent(activity.last.book)}/${activity.last.chapter}/${activity.last.verse}`);card.appendChild(r)}
+  view.appendChild(card);
+  const mk=(title,list)=>{
+    const h=document.createElement("h2");h.className="sec";h.textContent=title;view.appendChild(h);
+    const g=document.createElement("div");g.className="bgrid";
+    list.forEach(([n,c])=>{
+      const b=document.createElement("button");
+      b.innerHTML=`<span>${n}</span><span class="n">${c}</span>`;
+      b.onclick=()=>go(`/book/${encodeURIComponent(n)}`);
+      g.appendChild(b);
+    });
+    view.appendChild(g);
+  };
+  mk("Old Testament",OT); mk("New Testament",NT);
+  const pv=document.createElement("div");pv.className="privacy";pv.innerHTML="ⓘ <b>Private by design —</b> no commercials, no cookies, no tracking, no accounts. Your streak, position &amp; notes stay in this device's local storage and never leave it.";
+  view.appendChild(pv);
+}
+
+async function renderChapter(){
+  const {book,chapter,verse}=route;
+  view.innerHTML=`<div class="crumb"><button class="ghost" id="back">← Books</button><span class="bk">${book}</span></div>
+    <div class="chips" id="chips"></div><div class="passage" id="passage"><p style="color:var(--ink-dim)">Loading ${book} ${chapter}…</p></div>`;
+  document.getElementById("back").onclick=()=>go("/");
+  const chips=document.getElementById("chips");
+  for(let c=1;c<=byName(book)[1];c++){
+    const b=document.createElement("button");b.textContent=c;
+    if(c===chapter)b.className="cur";
+    b.onclick=()=>go(`/book/${encodeURIComponent(book)}/${c}`);
+    chips.appendChild(b);
+  }
+  let verses;
+  try{verses=await getChapter(book,chapter)}
+  catch(e){document.getElementById("passage").innerHTML=`<p style="color:var(--gold)">${e.message}</p>`;return}
+  const ps=document.getElementById("passage");
+  ps.innerHTML="";
+  if(book==="Psalms"){const h=document.createElement("h3");h.className="psalm";h.textContent=`Psalm ${chapter}`;ps.appendChild(h)}
+  recordRead(book,chapter,verse);
+  verses.forEach(({v,t},i)=>{
+    const s=document.createElement("span");
+    s.className="v"+(i===0?" dropcap":"");
+    s.dataset.i=i;s.id="v"+v;
+    s.innerHTML=`<span class="vn">${v}</span>${t}<span class="notebtn" title="Add a note">✎</span> `;
+    s.onclick=()=>{ if(audio.book===book&&audio.chapter===chapter&&audio.playing){speakFrom(i)} else {audio.book=book;audio.chapter=chapter;audio.playing=false;getChapter(book,chapter).then(vs=>{audio.verses=vs;speakFrom(i)})} };
+    s.querySelector(".notebtn").onclick=(ev)=>{ev.stopPropagation();openNoteEditor(book,chapter,v)};
+    ps.appendChild(s);
+  });
+  if(verse){const el=document.getElementById("v"+verse);if(el)setTimeout(()=>el.scrollIntoView({block:"center"}),80)}
+}
+
+/* ---------- full-text search: one-time local index download ---------- */
+const IDX="ikjv-lite-fulltext";
+function idb(){return new Promise((res,rej)=>{
+  const q=indexedDB.open("ikjv-lite",1);
+  q.onupgradeneeded=()=>q.result.createObjectStore("kv");
+  q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error);
+})}
+async function idxGet(){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction("kv").objectStore("kv").get(IDX);t.onsuccess=()=>res(t.result||null);t.onerror=()=>rej(t.error)})}
+async function idxSet(v){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction("kv","readwrite").objectStore("kv").put(v,IDX);t.onsuccess=res;t.onerror=()=>rej(t.error)})}
+
+async function renderSearch(){
+  view.innerHTML=`<h2 class="sec">Search the King James Bible</h2><div id="sroot"></div>`;
+  const root=document.getElementById("sroot");
+  const idx=await idxGet();
+  if(!idx){
+    root.innerHTML=`<p style="color:var(--ink-dim);line-height:1.6">Search works on a private copy of the whole Bible stored on <em>this device only</em> (no account, no tracking). It downloads once — about 4.5 MB — then works instantly, even offline.</p>
+      <p style="margin:.8rem 0"><button class="primary" id="dl">⬇ Download Bible for offline search</button></p>
+      <div class="progress" id="pgw" style="display:none"><i id="pg"></i></div><p id="pgt" style="font-size:.8rem;color:var(--ink-dim)"></p>`;
+    root.querySelector("#dl").onclick=async()=>{
+      const pg=document.getElementById("pg"),pgt=document.getElementById("pgt");
+      document.getElementById("pgw").style.display="block";
+      const out={};let done=0,total=0;BOOKS.forEach(b=>total+=b[1]);
+      for(const [name,chaps] of BOOKS){
+        pgt.textContent=`Fetching ${name}…`;
+        for(let c=1;c<=chaps;c++){
+          try{out[name+":"+c]=await getChapter(name,c)}catch(e){/* skip offline */}
+          done++;pg.style.width=(done/total*100).toFixed(1)+"%";
+        }
+      }
+      await idxSet(out);
+      toast("Bible stored on this device ✔");renderSearch();
+    };
+    return;
+  }
+  root.innerHTML=`<div class="sbox"><input id="q" type="search" placeholder='Try "still small voice" or "John 3:16"…' autofocus></div><p id="sinfo" style="font-size:.78rem;color:var(--ink-dim)"></p><div id="hits"></div>`;
+  const q=document.getElementById("q"),hits=document.getElementById("hits"),info=document.getElementById("sinfo");
+  const verses=[];for(const k in idx)idx[k].forEach(x=>verses.push([k,x.v,x.t]));
+  let t;
+  q.oninput=()=>{clearTimeout(t);t=setTimeout(run,180)};
+  function run(){
+    const s=q.value.trim();hits.innerHTML="";
+    if(s.length<3){info.textContent=s?"Type at least 3 characters.":"";return}
+    const rx=new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i");
+    const found=[];let count=0;
+    for(const [k,v,txt] of verses){ if(rx.test(txt)){count++;if(found.length<100)found.push([k,v,txt]);} }
+    info.textContent=count?`${count.toLocaleString()} verse${count!==1?"s":""} found${count>100?" — showing first 100":""}`:"No matches.";
+    const esc=s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+    found.forEach(([k,v,txt])=>{
+      const [bk,ch]=k.split(":");
+      const d=document.createElement("div");d.className="hit";
+      d.innerHTML=`<div class="ref">${bk} ${ch}:${v}</div><div class="txt">${txt.replace(new RegExp("("+esc+")","i"),"<mark>$1</mark>")}</div>`;
+      d.onclick=()=>go(`/book/${encodeURIComponent(bk)}/${ch}/${v}`);
+      hits.appendChild(d);
+    });
+  }
+}
+
+/* ============================================================
+   NOTES EDITOR + NOTES VIEW + PRIVACY MODAL (all local-only)
+   ============================================================ */
+function closeEditor(){const e=document.getElementById("noteEditor");if(e)e.remove()}
+function openNoteEditor(book,chapter,verse,existing){
+  closeEditor();
+  const wrap=document.createElement("div");wrap.className="note-editor";wrap.id="noteEditor";
+  const ref=existing?existing.ref:`${book} ${chapter}:${verse}`;
+  wrap.innerHTML=`<div class="note-card"><div style="font-weight:700;color:var(--gold);font-family:var(--serif);margin-bottom:.5rem">📝 ${ref}</div><textarea id="noteText" placeholder="Write what this verse means to you…">${existing?existing.text.replace(/</g,"&lt;"):""}</textarea><div class="row" id="nrow"><button class="ghost" id="noteCancel">Cancel</button><button class="primary" id="noteSave">Save</button></div></div>`;
+  document.body.appendChild(wrap);
+  wrap.onclick=e=>{if(e.target===wrap)closeEditor()};
+  wrap.querySelector("#noteCancel").onclick=closeEditor;
+  const row=wrap.querySelector("#nrow");
+  if(existing){
+    const gv=document.createElement("button");gv.className="ghost";gv.textContent="Go to verse";gv.onclick=()=>{closeEditor();go(`/book/${encodeURIComponent(existing.book)}/${existing.chapter}/${existing.verse}`)};row.insertBefore(gv,row.firstChild);
+    const dl=document.createElement("button");dl.className="ghost";dl.textContent="Delete";dl.onclick=()=>{notes.splice(notes.indexOf(existing),1);saveNotes();closeEditor();toast("Note deleted");if(parseHash().page==="notes")renderNotes()};row.insertBefore(dl,row.lastChild);
+  }
+  wrap.querySelector("#noteSave").onclick=()=>{
+    const txt=wrap.querySelector("#noteText").value.trim();if(!txt){closeEditor();return}
+    if(existing){existing.text=txt;existing.ts=Date.now()}
+    else notes.unshift({ref:`${book} ${chapter}:${verse}`,book,chapter,verse,text:txt,ts:Date.now()});
+    saveNotes();closeEditor();toast(existing?"Note updated ✔":"Note saved on this device ✔");
+  };
+  wrap.querySelector("#noteText").focus();
+}
+async function renderNotes(){
+  view.innerHTML=`<h2 class="sec">My notes — on this device only</h2><div id="nroot"></div>`;
+  const root=document.getElementById("nroot");
+  if(!notes.length){root.innerHTML=`<p style="color:var(--ink-dim)">No notes yet. Open a chapter and tap the ✎ beside any verse.</p>`;return}
+  const list=document.createElement("div");list.className="notes-list";
+  notes.forEach(nt=>{
+    const d=document.createElement("div");d.className="note";
+    d.innerHTML=`<div class="ref">${nt.ref}</div><div class="txt">${nt.text.replace(/</g,"&lt;")}</div><div class="date">${new Date(nt.ts).toLocaleDateString()} · tap to edit or jump</div>`;
+    d.onclick=()=>openNoteEditor(null,null,null,nt);
+    list.appendChild(d);
+  });
+  root.appendChild(list);
+}
+function showPrivacy(){
+  closeEditor();
+  const wrap=document.createElement("div");wrap.className="note-editor";wrap.id="noteEditor";
+  wrap.innerHTML=`<div class="note-card"><div style="font-weight:700;color:var(--gold);font-family:var(--serif);margin-bottom:.5rem">ⓘ Your privacy — locked down</div><div style="font-size:.88rem;line-height:1.7;color:var(--ink)">• <b>No commercials, no ads.</b><br>• <b>No cookies</b> are ever set.<br>• <b>No tracking</b> — no analytics, no fingerprinting, no third-party scripts.<br>• <b>No accounts, no personal info</b> — there is no server to receive it.<br>• Settings, streak, position &amp; notes live only in <b>this device's local storage</b>.<br>• The only network call fetches public-domain Bible text (bible-api.com) — chapter name only, zero personal data.<br>• Wipe everything anytime via your browser's "clear site data" — or right here:</div><div class="row"><button class="ghost" id="pvWipe">Delete all my data on this device</button><button class="primary" id="pvOk">Got it</button></div></div>`;
+  document.body.appendChild(wrap);
+  wrap.onclick=e=>{if(e.target===wrap)closeEditor()};
+  wrap.querySelector("#pvOk").onclick=closeEditor;
+  wrap.querySelector("#pvWipe").onclick=()=>{
+    localStorage.clear();
+    const req=indexedDB.deleteDatabase("ikjv-lite");
+    req.onsuccess=req.onerror=req.onblocked=()=>location.reload();
+  };
+}
+
+/* ---------- render dispatcher ---------- */
+function render(){
+  stopAudio();
+  const r=parseHash(); route=r;
+  if(r.page==="search") renderSearch();
+  else if(r.page==="chapter") renderChapter();
+  else if(r.page==="notes") renderNotes();
+  else renderHome();
+  window.scrollTo(0,0);
+}
+
+/* ============================================================
+   AUDIO — Web Speech API: 100% free, no key, works offline on
+   device voices. Auto-picks the most natural English voice.
+   ============================================================ */
+const synth=window.speechSynthesis;
+const voiceSel=document.getElementById("voiceSel"),rateSel=document.getElementById("rateSel"),volSel=document.getElementById("volSel"),autoScroll=document.getElementById("autoScroll");
+const statusEl=document.getElementById("status"),playBtn=document.getElementById("playBtn");
+const audio={book:null,chapter:null,verses:[],i:0,playing:false,paused:false};
+
+function loadVoices(){
+  if(!synth)return;
+  const vs=synth.getVoices().filter(v=>v.lang.toLowerCase().startsWith("en"));
+  voiceSel.innerHTML="";
+  vs.forEach(v=>{
+    const o=document.createElement("option");
+    o.value=v.name;o.textContent=v.name.replace(/Microsoft |Google /,"")+" · "+v.lang;
+    voiceSel.appendChild(o);
+  });
+  if(vs.length&&!settings.voice){
+    // best free voices first: Edge/Microsoft neural → Google → Apple/Siri → default
+    const score=v=>{
+      const n=(v.name+" "+v.voiceURI).toLowerCase();let s=0;
+      if(/natural|neural/.test(n))s+=6;
+      if(/microsoft/.test(n))s+=4;
+      if(/google/.test(n))s+=3;
+      if(/siri|aaron|samantha|daniel/.test(n))s+=2;
+      if(/female|male/.test(n))s+=1;
+      if(/compact|espeak/.test(n))s-=4;
+      return s;
+    };
+    const best=vs.slice().sort((a,b)=>score(b)-score(a))[0];
+    settings.voice=best.name;saveSettings();
+  }
+  if(settings.voice)voiceSel.value=settings.voice;
+}
+if(synth){loadVoices();synth.onvoiceschanged=loadVoices;setTimeout(loadVoices,600);setTimeout(loadVoices,2000)}
+else{statusEl.textContent="This browser has no speech engine — try Chrome, Edge, or Safari.";playBtn.disabled=true}
+
+voiceSel.onchange=()=>{settings.voice=voiceSel.value;saveSettings()};
+rateSel.oninput=()=>{settings.rate=+rateSel.value;document.getElementById("rateVal").textContent=(+rateSel.value).toFixed(2).replace(/\.?0+$/,"")+"×"};
+rateSel.onchange=()=>{saveSettings();if(!audio.book||!audio.verses.length)return;if(audio.playing&&!audio.paused){const i=audio.i;stopAudio(true);speakFrom(i)}};
+volSel.oninput=()=>{settings.volume=+volSel.value;document.getElementById("volVal").textContent=Math.round(volSel.value*100)+"%"};
+volSel.onchange=()=>{saveSettings()};
+autoScroll.onchange=()=>{settings.autoScroll=autoScroll.checked;saveSettings()};
+
+function pickVoice(){return synth.getVoices().find(v=>v.name===settings.voice)||null}
+
+function setStatus(s){statusEl.textContent=s}
+
+function highlight(){
+  document.querySelectorAll(".v.now").forEach(e=>e.classList.remove("now"));
+  const el=document.querySelector(`.v[data.i="${audio.i}"]`);
+  if(el){el.classList.add("now");
+    if(settings.autoScroll){
+      const r=el.getBoundingClientRect();
+      if(r.top<120||r.bottom>innerHeight-170)el.scrollIntoView({block:"center",behavior:"smooth"});
+    }}
+}
+function speakFrom(i){
+  if(!synth)return;
+  synth.cancel();audio.i=i;audio.playing=true;audio.paused=false;playBtn.textContent="⏸";
+  const v=pickVoice();
+  const step=()=>{
+    if(!audio.playing||audio.i>=audio.verses.length){finishChapter();return}
+    const {v:n,t}=audio.verses[audio.i];
+    const u=new SpeechSynthesisUtterance(t);
+    if(v)u.voice=v; u.rate=settings.rate;u.volume=settings.volume;u.lang=v?v.lang:"en-US";
+    u.onstart=()=>{highlight();setStatus(`${audio.book} ${audio.chapter}:${n} — ${audio.i+1} of ${audio.verses.length}`)};
+    u.onend=()=>{audio.i++;step()};
+    u.onerror=e=>{if(e.error!=="interrupted"&&e.error!=="canceled"){audio.i++;step()}};
+    synth.speak(u);
+  };
+  step();
+}
+function finishChapter(){
+  audio.playing=false;playBtn.textContent="▶";setStatus(`Finished ${audio.book} ${audio.chapter}. ✔`);
+  document.querySelectorAll(".v.now").forEach(e=>e.classList.remove("now"));
+}
+function stopAudio(silent){
+  if(synth)synth.cancel();
+  audio.playing=false;audio.paused=false;playBtn.textContent="▶";
+  document.querySelectorAll(".v.now").forEach(e=>e.classList.remove("now"));
+  if(!silent)setStatus("Stopped.");
+}
+playBtn.onclick=()=>{
+  if(!synth)return;
+  if(audio.playing&&!audio.paused){synth.pause();audio.paused=true;playBtn.textContent="▶";setStatus("Paused — press ▶ to resume.");return}
+  if(audio.paused){synth.resume();audio.paused=false;playBtn.textContent="⏸";return}
+  if(audio.verses.length){speakFrom(audio.i)}
+  else if(route.book){audio.book=route.book;audio.chapter=route.chapter;getChapter(route.book,route.chapter).then(vs=>{audio.verses=vs;audio.i=0;speakFrom(0)})}
+  else setStatus("Open a chapter first — then press ▶.");
+};
+document.getElementById("stopBtn").onclick=()=>stopAudio();
+const drawer=document.getElementById("audioDrawer"),audiobar=document.getElementById("audiobar");
+document.getElementById("audioCfg").onclick=()=>{
+  drawer.classList.toggle("open");
+  audiobar.style.bottom=drawer.classList.contains("open")?drawer.offsetHeight+"px":"";
+  document.getElementById("audioCfg").classList.toggle("on",drawer.classList.contains("open"));
+};
+window.addEventListener("resize",()=>{if(drawer.classList.contains("open"))audiobar.style.bottom=drawer.offsetHeight+"px"});
+document.getElementById("testVoice").onclick=()=>{
+  if(!synth)return;
+  synth.cancel();audio.playing=false;audio.paused=false;playBtn.textContent="▶";
+  const u=new SpeechSynthesisUtterance("For God so loved the world, that he gave his only begotten Son.");
+  const v=pickVoice();if(v)u.voice=v;u.rate=settings.rate;u.volume=settings.volume;
+  synth.speak(u);setStatus("Testing voice: "+(v?v.name:"device default"));
+};
+document.getElementById("reloadVoices").onclick=()=>{loadVoices();setStatus("Voice list refreshed — "+voiceSel.options.length+" English voices found on this device.")};
+document.addEventListener("keydown",e=>{
+  if(e.code==="Space"&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();playBtn.click()}
+});
+
+/* ============================================================
+   CHROME BUG GUARD — keep the speech queue alive on long chapters
+   ============================================================ */
+setInterval(()=>{if(synth&&(audio.playing&&!audio.paused)){synth.pause();synth.resume()}},10000);
+
+/* ============================================================
+   CHROME MOBILE / VISIBILITY: resume audio context on return
+   ============================================================ */
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&audio.playing&&!audio.paused&&synth){synth.resume()}});
+
+/* ============================================================
+   HEADER CONTROLS
+   ============================================================ */
+document.getElementById("brand").onclick=()=>go("/");
+document.getElementById("navBooks").onclick=()=>go("/");
+document.getElementById("navSearch").onclick=()=>go("/search");
+document.getElementById("navNotes").onclick=()=>go("/notes");
+document.getElementById("navPrivacy").onclick=showPrivacy;
+document.getElementById("themeBtn").onclick=()=>{settings.theme=settings.theme==="dark"?"day":"dark";saveSettings();applySettings()};
+document.getElementById("fontUp").onclick=()=>{settings.font=Math.min(2,+(settings.font+0.1).toFixed(2));saveSettings();applySettings()};
+document.getElementById("fontDown").onclick=()=>{settings.font=Math.max(0.8,+(settings.font-0.1).toFixed(2));saveSettings();applySettings()};
+
+/* ---------- toast ---------- */
+let toastT;
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>t.style.opacity=0,2600)}
+
+/* ---------- boot ---------- */
+applySettings();
+if(!location.hash)history.replaceState(null,"","#/");
+render();
+if(synth)setStatus(`Ready — ${synth.getVoices().filter(v=>v.lang.startsWith("en")).length} free English voices on this device.`);
+</script>
+</body>
+</html>
