@@ -73,6 +73,7 @@ button.on{border-color:var(--gold);color:var(--gold)}
 .kindsel button{font-size:.76rem;padding:.32rem .55rem}
 .kindsel button.on{border-color:var(--gold);color:var(--gold)}
 .nmark{cursor:default;font-size:.85em;opacity:.9}
+.grp{font-size:.78rem;font-weight:700;color:var(--gold);letter-spacing:.08em;margin:.9rem 0 .35rem;border-bottom:1px solid var(--line);padding-bottom:.25rem}
 #audioCfg{animation:pulseGold 2s ease-in-out infinite}
 #audioCfg.seen{animation:none}
 @keyframes pulseGold{0%,100%{box-shadow:0 0 0 0 rgba(245,197,66,0)}50%{box-shadow:0 0 16px 3px rgba(245,197,66,.8);border-color:var(--gold);color:var(--gold)}}
@@ -278,7 +279,7 @@ function jumpTo(s){
   return {book:hit[0],chapter:Math.min(+m[2],hit[1]),verse:+m[3]||1};
 }
 function downloadBackup(){
-  const data={app:"ikjv-lite",build:"OFFLINE-v4",exported:new Date().toISOString(),settings:Object.assign({},settings),activity,notes};
+  const data={app:"ikjv-lite",build:"OFFLINE-v5",exported:new Date().toISOString(),settings:Object.assign({},settings),activity,notes};
   const blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ikjv-lite-backup.json";
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
@@ -361,7 +362,7 @@ function renderHome(){
   });
   view.appendChild(mc);
   mk("Old Testament",OT); mk("New Testament",NT);
-  const pv=document.createElement("div");pv.className="privacy";pv.innerHTML="ⓘ <b>Private by design —</b> no commercials, no cookies, no tracking, no accounts. Works fully offline — the whole Bible is inside this file. · Build OFFLINE-v4 Your streak, position &amp; notes stay in this device's local storage and never leave it.";
+  const pv=document.createElement("div");pv.className="privacy";pv.innerHTML="ⓘ <b>Private by design —</b> no commercials, no cookies, no tracking, no accounts. Works fully offline — the whole Bible is inside this file. · Build OFFLINE-v5 Your streak, position &amp; notes stay in this device's local storage and never leave it.";
   view.appendChild(pv);
 }
 
@@ -434,40 +435,63 @@ function openNoteEditor(book,chapter,verse,existing){
   closeEditor();
   const wrap=document.createElement("div");wrap.className="note-editor";wrap.id="noteEditor";
   const ref=existing?existing.ref:`${book} ${chapter}:${verse}`;
-  wrap.innerHTML=`<div class="note-card"><div style="font-weight:700;color:var(--gold);font-family:var(--serif);margin-bottom:.5rem">📝 ${ref}</div><div class="row kindsel" id="kindRow"><button data-k="personal" type="button">🏠 Personal</button><button data-k="church" type="button">⛪ Church</button><button data-k="study" type="button">🎓 Study</button></div><textarea id="noteText" placeholder="Write what this verse means to you…">${existing?existing.text.replace(/</g,"&lt;"):""}</textarea><div class="row" id="nrow"><button class="ghost" id="noteCancel">Cancel</button><button class="primary" id="noteSave">Save</button></div></div>`;
+  wrap.innerHTML=`<div class="note-card"><div style="font-weight:700;color:var(--gold);font-family:var(--serif);margin-bottom:.5rem">📝 ${ref}</div><div class="row kindsel" id="kindRow"><button data-k="personal" type="button">🏠 Personal</button><button data-k="church" type="button">⛪ Church</button><button data-k="study" type="button">🎓 Study</button></div><div class="row kindsel" id="linkRow" style="display:none;margin-top:-.3rem"><button data-l="passage" type="button">🔗 About this passage</button><button data-l="thought" type="button">💭 Just a thought</button></div><textarea id="noteText" placeholder="Write what this verse means to you…">${existing?existing.text.replace(/</g,"&lt;"):""}</textarea><div class="row" id="nrow"><button class="ghost" id="noteCancel">Cancel</button><button class="primary" id="noteSave">Save</button></div></div>`;
   document.body.appendChild(wrap);
   wrap.onclick=e=>{if(e.target===wrap)closeEditor()};
   wrap.querySelector("#noteCancel").onclick=closeEditor;
   const row=wrap.querySelector("#nrow");
   if(existing){
-    const gv=document.createElement("button");gv.className="ghost";gv.textContent="Go to verse";gv.onclick=()=>{closeEditor();go(`/book/${encodeURIComponent(existing.book)}/${existing.chapter}/${existing.verse}`)};row.insertBefore(gv,row.firstChild);
+    if(existing.book){const gv=document.createElement("button");gv.className="ghost";gv.textContent="Go to verse";gv.onclick=()=>{closeEditor();go(`/book/${encodeURIComponent(existing.book)}/${existing.chapter}/${existing.verse}`)};row.insertBefore(gv,row.firstChild);}
     const dl=document.createElement("button");dl.className="ghost";dl.textContent="Delete";dl.onclick=()=>{notes.splice(notes.indexOf(existing),1);saveNotes();closeEditor();toast("Note deleted");if(parseHash().page==="notes")renderNotes()};row.insertBefore(dl,row.lastChild);
   }
+  const editableLink=book!==null;
   let kind=existing?(existing.kind||"personal"):settings.mode;
-  wrap.querySelectorAll("#kindRow button").forEach(b=>{if(b.dataset.k===kind)b.classList.add("on");b.onclick=()=>{wrap.querySelectorAll("#kindRow button").forEach(x=>x.classList.remove("on"));b.classList.add("on");kind=b.dataset.k}});
+  let link=existing&&existing.thought?"thought":"passage";
+  const linkRow=wrap.querySelector("#linkRow");
+  function syncLink(){linkRow.style.display=(editableLink&&kind==="personal")?"flex":"none";wrap.querySelectorAll("#linkRow button").forEach(b=>b.classList.toggle("on",b.dataset.l===link))}
+  wrap.querySelectorAll("#linkRow button").forEach(b=>b.onclick=()=>{link=b.dataset.l;syncLink()});
+  wrap.querySelectorAll("#kindRow button").forEach(b=>{if(b.dataset.k===kind)b.classList.add("on");b.onclick=()=>{wrap.querySelectorAll("#kindRow button").forEach(x=>x.classList.remove("on"));b.classList.add("on");kind=b.dataset.k;syncLink()}});
+  syncLink();
   wrap.querySelector("#noteSave").onclick=()=>{
     const txt=wrap.querySelector("#noteText").value.trim();if(!txt){closeEditor();return}
-    if(existing){existing.text=txt;existing.kind=kind;existing.ts=Date.now()}
+    if(existing){existing.text=txt;existing.kind=kind;existing.ts=Date.now();
+      if(editableLink){if(kind==="personal"&&link==="thought"){existing.thought=true;existing.book=null;existing.chapter=null;existing.verse=null;existing.ref="💭 Personal thought"}else{existing.thought=false;existing.book=book;existing.chapter=chapter;existing.verse=verse;existing.ref=`${book} ${chapter}:${verse}`}}}
+    else if(kind==="personal"&&link==="thought")notes.unshift({ref:"💭 Personal thought",book:null,chapter:null,verse:null,text:txt,kind:"personal",thought:true,ts:Date.now()});
     else notes.unshift({ref:`${book} ${chapter}:${verse}`,book,chapter,verse,text:txt,kind,ts:Date.now()});
     saveNotes();closeEditor();toast(existing?"Note updated ✔":"Note saved on this device ✔");
   };
   wrap.querySelector("#noteText").focus();
 }
 async function renderNotes(){
-  view.innerHTML=`<h2 class="sec">My notes — on this device only</h2><div class="row" style="margin-bottom:.6rem"><button class="ghost" id="nbak">⬇ Download backup</button><button class="ghost" id="nres">⬆ Restore from file</button><input type="file" id="nfile" accept=".json,application/json" style="display:none"></div><div id="nroot"></div>`;
-  document.getElementById("nbak").onclick=downloadBackup;
-  document.getElementById("nres").onclick=()=>document.getElementById("nfile").click();
-  document.getElementById("nfile").onchange=e=>{if(e.target.files[0])restoreBackup(e.target.files[0])};
-  const root=document.getElementById("nroot");
-  if(!notes.length){root.innerHTML=`<p style="color:var(--ink-dim)">No notes yet. Open a chapter and tap the ✎ beside any verse.</p>`;return}
-  const list=document.createElement("div");list.className="notes-list";
-  notes.forEach(nt=>{
-    const d=document.createElement("div");d.className="note";
-    d.innerHTML=`<div class="ref">${KICON[nt.kind||"personal"]} ${nt.ref}</div><div class="txt">${nt.text.replace(/</g,"&lt;")}</div><div class="date">${new Date(nt.ts).toLocaleDateString()} · tap to edit or jump</div>`;
-    d.onclick=()=>openNoteEditor(null,null,null,nt);
-    list.appendChild(d);
-  });
-  root.appendChild(list);
+  let filter="all";
+  const draw=()=>{
+    view.innerHTML=`<h2 class="sec">My notes — on this device only</h2>
+      <div class="row kindsel" id="fRow" style="margin-bottom:.6rem"><button data-f="all" type="button">All</button><button data-f="church" type="button">⛪ Church services</button><button data-f="study" type="button">🎓 Bible studies</button><button data-f="personal" type="button">🏠 Personal</button></div>
+      <div class="row" style="margin-bottom:.6rem"><button class="ghost" id="nbak">⬇ Download backup</button><button class="ghost" id="nres">⬆ Restore from file</button><input type="file" id="nfile" accept=".json,application/json" style="display:none"></div>
+      <div id="nroot"></div>`;
+    view.querySelectorAll("#fRow button").forEach(b=>{if(b.dataset.f===filter)b.classList.add("on");b.onclick=()=>{filter=b.dataset.f;draw()}});
+    document.getElementById("nbak").onclick=downloadBackup;
+    document.getElementById("nres").onclick=()=>document.getElementById("nfile").click();
+    document.getElementById("nfile").onchange=e=>{if(e.target.files[0])restoreBackup(e.target.files[0])};
+    const root=document.getElementById("nroot");
+    const list=notes.filter(nt=>filter==="all"||(nt.kind||"personal")===filter);
+    if(!list.length){root.innerHTML=`<p style="color:var(--ink-dim)">No notes here yet. Open a chapter, tap the ✎ beside a verse, and choose a section.</p>`;return}
+    const groups={},order=[];
+    list.forEach(nt=>{const g=(nt.kind==="church"||nt.kind==="study")?new Date(nt.ts).toLocaleDateString():"";if(!groups[g]){groups[g]=[];order.push(g)}groups[g].push(nt)});
+    order.forEach(g=>{
+      if(g){const h=document.createElement("div");h.className="grp";h.textContent="📅 "+g;root.appendChild(h)}
+      const wrap=document.createElement("div");wrap.className="notes-list";
+      groups[g].forEach(nt=>{
+        const d=document.createElement("div");d.className="note";
+        const tag=nt.kind==="church"?"⛪ Church":nt.kind==="study"?"🎓 Study":nt.thought?"🏠 💭 Thought":"🏠 Personal";
+        d.innerHTML=`<div class="ref">${tag} · ${nt.ref}</div><div class="txt">${nt.text.replace(/</g,"&lt;")}</div><div class="date">${new Date(nt.ts).toLocaleString()} · tap to edit or jump</div>`;
+        d.onclick=()=>openNoteEditor(null,null,null,nt);
+        wrap.appendChild(d);
+      });
+      root.appendChild(wrap);
+    });
+  };
+  draw();
 }
 function showPrivacy(){
   closeEditor();
@@ -701,7 +725,7 @@ function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t
 applySettings();
 if(!location.hash)history.replaceState(null,"","#/");
 render();
-setStatus(synth?`OFFLINE-v4 — ${synth.getVoices().filter(v=>v.lang.startsWith("en")).length} free English voices ready.`:"OFFLINE-v4 — open a chapter and press ▶.");
+setStatus(synth?`OFFLINE-v5 — ${synth.getVoices().filter(v=>v.lang.startsWith("en")).length} free English voices ready.`:"OFFLINE-v5 — open a chapter and press ▶.");
 </script>
 </body>
 </html>
