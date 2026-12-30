@@ -11,13 +11,13 @@
 <meta property="og:title" content="iKJV Lite — Read &amp; Hear the King James Bible">
 <meta property="og:description" content="The complete King James Bible in one file — read, listen, and take notes. No ads, no cookies, no tracking. Works fully offline. Free forever.">
 <meta property="og:url" content="https://supercodingninja.github.io/Bible/">
-<meta property="og:image" content="https://supercodingninja.github.io/Bible/ikjv-og.png">
+<meta property="og:image" content="https://supercodingninja.github.io/Bible/IMG_3132.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="iKJV Lite — Read &amp; Hear the King James Bible">
 <meta name="twitter:description" content="The complete King James Bible in one file. No ads, no cookies, no tracking. Works offline.">
-<meta name="twitter:image" content="https://supercodingninja.github.io/Bible/ikjv-og.png">
+<meta name="twitter:image" content="https://supercodingninja.github.io/Bible/IMG_3132.png">
 <style>
 /* ============================================================
    iKJV LITE — single-file KJV reader + free voice read-aloud
@@ -201,6 +201,7 @@ html.rm{scroll-behavior:auto}
       <button id="fontDown" class="ghost" title="Zoom out — smaller text"><span style="font-size:.75em;font-weight:700">a</span>−</button>
       <button id="fontUp" class="ghost" title="Zoom in — larger text"><span style="font-size:1.2em;font-weight:700">A</span>+</button>
       <button id="a11yBtn" class="ghost" title="Accessibility options" style="font-weight:700">♿</button>
+      <button id="navChurch" class="ghost" title="Church &amp; Bible Study — follow along, watch services">⛪</button>
     </div>
   </div>
 </header>
@@ -223,6 +224,7 @@ html.rm{scroll-behavior:auto}
     <div class="drow"><label>Speed <b id="rateVal">1×</b></label><input type="range" id="rateSel" min="0.5" max="2" step="0.05" value="1"></div>
     <div class="drow"><label>Volume <b id="volVal">100%</b></label><input type="range" id="volSel" min="0" max="1" step="0.05" value="1"></div>
     <div class="drow"><label>Auto-follow</label><input type="checkbox" id="autoScroll" checked> <span class="mini">keep the spoken verse in view</span></div>
+    <div class="drow"><label>Church password</label><input type="password" id="churchPw" placeholder="blank = open to everyone" style="padding:.4rem .6rem;border-radius:.4rem;border:1px solid var(--line);background:var(--panel);color:var(--ink);max-width:12rem"></div>
   </div>
 </div>
 
@@ -421,6 +423,73 @@ function showLangPicker(){
   wrap.querySelector("#langQ").oninput=e=>draw(e.target.value.trim().toLowerCase());
 }
 
+function churchUnlocked(){return !settings.churchPw||sessionStorage.getItem("ikjv-church")===settings.churchPw}
+function renderChurch(){
+  const v=document.getElementById("view");
+  const PANEL="background:var(--panel);border:1px solid var(--line);border-radius:.6rem;padding:1rem 1.1rem";
+  if(!churchUnlocked()){
+    v.innerHTML=`<div style="max-width:32rem;margin:2rem auto;padding:0 1rem">
+      <div class="row" style="justify-content:space-between"><button class="ghost" id="chHome">🏠 Home</button><span style="color:var(--ink-dim);font-size:.85rem">⛪ Church &amp; Bible Study</span></div>
+      <div style="${PANEL};margin-top:1.4rem;text-align:center">
+        <div style="font-size:2.2rem">🔒</div>
+        <div style="font-family:var(--serif);font-size:1.4rem;color:var(--gold);margin:.3rem 0">Members only</div>
+        <div style="color:var(--ink-dim);font-size:.85rem;margin-bottom:.9rem">Ask your church leader for the password.<br>(Set or change it under 🎧 Audio → “Church password”.)</div>
+        <input id="chPw" type="password" placeholder="Password" style="padding:.6rem .8rem;border-radius:.5rem;border:1px solid var(--line);background:var(--bg2);color:var(--ink);width:12rem;text-align:center">
+        <div class="row" style="justify-content:center;margin-top:.8rem"><button class="primary" id="chUnlock">Unlock</button></div>
+      </div></div>`;
+    document.getElementById("chHome").onclick=()=>go("/");
+    const tryUnlock=()=>{const val=document.getElementById("chPw").value;if(val&&val===settings.churchPw){sessionStorage.setItem("ikjv-church",val);renderChurch()}else toast("Wrong password")};
+    document.getElementById("chUnlock").onclick=tryUnlock;
+    document.getElementById("chPw").onkeydown=e=>{if(e.key==="Enter")tryUnlock()};
+    return;
+  }
+  v.innerHTML=`<div style="max-width:46rem;margin:0 auto;padding:0 1rem 3rem">
+    <div class="row" style="justify-content:space-between;margin-top:.4rem">
+      <button class="ghost" id="chHome">🏠 Home</button>
+      <span style="color:var(--ink-dim);font-size:.85rem">⛪ Church &amp; Bible Study</span>
+    </div>
+    <div style="margin:1.5rem 0 .3rem;font-family:var(--serif);font-size:1.8rem;color:var(--gold)">Follow the service. Catch it later.</div>
+    <div style="background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:.5rem;padding:.6rem .8rem;font-size:.78rem;color:var(--ink-dim);margin:.5rem 0 1.1rem">
+      <b style="color:var(--ink)">Notice:</b> iKJV Lite is <b>not a church</b> and is not affiliated with or endorsed by any church or denomination. This page simply links to a local church the app's author knows and attends. Always confirm times with the church directly.
+    </div>
+    <div class="chips" id="chTabs" style="margin-bottom:1rem">
+      <button data-tab="church">⛪ Church service</button>
+      <button data-tab="study">🎓 Bible Study</button>
+    </div>
+    <div id="chBody"></div>
+  </div>`;
+  document.getElementById("chHome").onclick=()=>go("/");
+  const draw=tab=>{
+    document.querySelectorAll("#chTabs button").forEach(b=>b.classList.toggle("cur",b.dataset.tab===tab));
+    const mode=tab==="church"?"church":"study";
+    const when=tab==="church"?"Worship, songs & preaching — how to get saved, what to do.":"Teaching only — how to live it, how you can, why you should.";
+    document.getElementById("chBody").innerHTML=`
+    <div style="${PANEL}">
+      <div style="font-weight:700;font-family:var(--serif);color:var(--gold)">${tab==="church"?"⛪ Church Service":"🎓 Bible Study"}</div>
+      <div style="font-size:.82rem;color:var(--ink-dim);margin:.25rem 0 .9rem">${when} Follow along live — or watch the recording later if you worked late or you're sick.</div>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.9rem">
+        <input id="chJump" type="text" placeholder="Pastor's reference — e.g. John 3:16" style="flex:1;min-width:12rem;padding:.55rem .7rem;border-radius:.5rem;border:1px solid var(--line);background:var(--bg2);color:var(--ink)">
+        <button class="primary" id="chGo">Follow along →</button>
+      </div>
+      <div class="row" style="margin-bottom:1rem">
+        <button class="ghost" id="chNote">✎ Note (${tab==="church"?"church service":"Bible study"})</button>
+        <button class="ghost" id="chFb">📘 Church Facebook ↗</button>
+        <button class="ghost" id="chVideos">🎬 Past services ↗</button>
+      </div>
+      <div style="font-size:.78rem;color:var(--ink-dim);margin-bottom:.4rem">Latest from the church's Facebook page:</div>
+      <iframe src="https://www.facebook.com/plugins/page.php?href=https%3A%2F%2Fwww.facebook.com%2Fgrahamntcc&amp;tabs=timeline&amp;width=500&amp;height=470&amp;small_header=true&amp;adapt_container_width=true&amp;hide_cover=false&amp;show_facepile=false" style="width:100%;max-width:520px;height:470px;border:1px solid var(--line);border-radius:.5rem;background:var(--panel)" scrolling="no" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"></iframe>
+      <div style="font-size:.72rem;color:var(--ink-dim);margin-top:.4rem">Feed won't load? Ad blockers or Facebook login can block it — the buttons above always work.</div>
+    </div>`;
+    const doJump=()=>{const j=jumpTo(document.getElementById("chJump").value);if(!j){toast("Try a reference like John 3:16");return}settings.mode=mode;saveSettings();go("/book/"+encodeURIComponent(j.book)+"/"+j.chapter+"/"+(j.verse||1))};
+    document.getElementById("chGo").onclick=doJump;
+    document.getElementById("chJump").onkeydown=e=>{if(e.key==="Enter")doJump()};
+    document.getElementById("chNote").onclick=()=>{settings.mode=mode;saveSettings();go("/notes")};
+    document.getElementById("chFb").onclick=()=>window.open("https://www.facebook.com/grahamntcc","_blank");
+    document.getElementById("chVideos").onclick=()=>window.open("https://www.facebook.com/grahamntcc/videos","_blank");
+  };
+  document.querySelectorAll("#chTabs button").forEach(b=>b.onclick=()=>draw(b.dataset.tab));
+  draw("church");
+}
 function downloadBackup(){
   const data={app:"ikjv-lite",build:"OFFLINE-v9",exported:new Date().toISOString(),settings:Object.assign({},settings),activity,notes,i18n:I18N};
   const blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"});
@@ -448,6 +517,7 @@ function parseHash(){
   const p=location.hash.replace(/^#\/?/,"").split("/").filter(Boolean).map(decodeURIComponent);
   if(p[0]==="search") return {page:"search"};
   if(p[0]==="notes") return {page:"notes"};
+  if(p[0]==="church") return {page:"church"};
   if(p[0]==="book"&&byName(p[1])) return {page:"chapter",book:p[1],chapter:Math.min(Math.max(1,+p[2]||1),byName(p[1])[1]),verse:+p[3]||null};
   return {page:"home"};
 }
@@ -677,6 +747,7 @@ function render(){
   if(r.page==="search") renderSearch();
   else if(r.page==="chapter") renderChapter();
   else if(r.page==="notes") renderNotes();
+  else if(r.page==="church") renderChurch();
   else renderHome();
   window.scrollTo(0,0);
 }
@@ -742,6 +813,8 @@ rateSel.onchange=()=>{saveSettings();if(audio.engine==="device"&&audio.book&&aud
 volSel.oninput=()=>{cloud.volume=+volSel.value;settings.volume=+volSel.value;document.getElementById("volVal").textContent=Math.round(volSel.value*100)+"%"};
 volSel.onchange=()=>{saveSettings();if(audio.engine==="device"&&synth&&audio.playing&&!audio.paused){synth.cancel();const i=audio.i;audio.playing=false;speakFrom(i)}};
 autoScroll.onchange=()=>{settings.autoScroll=autoScroll.checked;saveSettings()};
+document.getElementById("churchPw").value=settings.churchPw||"";
+document.getElementById("churchPw").onchange=e=>{settings.churchPw=e.target.value.trim();saveSettings();sessionStorage.removeItem("ikjv-church");toast(settings.churchPw?"Church section is now password-protected":"Church section is open to everyone")};
 
 function pickVoice(){return synth.getVoices().find(v=>v.name===settings.voice)||null}
 
@@ -872,6 +945,7 @@ document.getElementById("brand").onclick=()=>{if(parseHash().page!=="home")go("/
 document.getElementById("navBooks").onclick=()=>{if(parseHash().page==="home"){window.scrollTo({top:0,behavior:"smooth"});const t=[...document.querySelectorAll("h2.sec")].find(h=>/Testament/.test(h.textContent));if(t)t.scrollIntoView({behavior:"smooth"})}else go("/")};
 document.getElementById("navSearch").onclick=()=>go("/search");
 document.getElementById("navNotes").onclick=()=>go("/notes");
+document.getElementById("navChurch").onclick=()=>go("/church");
 document.getElementById("navPrivacy").onclick=showPrivacy;
 document.getElementById("navLang").onclick=()=>showLangPicker();
 document.getElementById("themeBtn").onclick=()=>{settings.theme=settings.theme==="dark"?"day":"dark";saveSettings();applySettings()};
