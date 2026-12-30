@@ -35,6 +35,7 @@
   --accent-contrast:#0b0b10;
   --serif:Georgia,'Iowan Old Style','Times New Roman',serif;
   --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --reader-font:Georgia,'Iowan Old Style','Times New Roman',serif;
   --reader-size:1.2rem;
   --maxw:46rem;
 }
@@ -105,7 +106,7 @@ h2.sec{font-family:var(--serif);font-size:1.05rem;color:var(--gold);letter-spaci
 .chips{display:flex;flex-wrap:wrap;gap:.3rem;margin:.4rem 0 1.2rem}
 .chips button{min-width:2.4rem;padding:.4rem .2rem;font-size:.8rem}
 .chips button.cur{background:var(--gold);border-color:var(--gold);color:var(--accent-contrast)}
-.passage{font-family:var(--serif);font-size:var(--reader-size);line-height:1.85;text-align:justify}
+.passage{font-family:var(--reader-font);font-size:var(--reader-size);line-height:1.85;text-align:justify}
 .v{display:inline;cursor:pointer;border-radius:.3rem;transition:background .2s;padding:.05rem .1rem}
 .v:hover{background:color-mix(in srgb, var(--gold) 22%, transparent)}
 .v.now{background:color-mix(in srgb, var(--gold) 32%, transparent);box-shadow:0 0 0 2px color-mix(in srgb, var(--gold) 55%, transparent)}
@@ -168,7 +169,21 @@ select{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
 #audioDrawer select{flex:1;min-width:10rem;max-width:100%}
 /* ---------- toast ---------- */
 #toast{position:fixed;left:50%;bottom:6.5rem;transform:translateX(-50%);background:var(--gold);color:#111;font-weight:600;font-size:.85rem;padding:.55rem 1rem;border-radius:.6rem;opacity:0;pointer-events:none;transition:opacity .25s;z-index:70;max-width:90vw;text-align:center}
-@media (max-width:480px){ :root{--reader-size:1.12rem} .brand{font-size:1.05rem} }
+body[data-safe="1"]{--gold:#6db3ff;--gold-soft:#3d5a80;--ink-dim:#d6d1c4}
+body.rm *,body.rm *::before,body.rm *::after{transition:none!important;animation:none!important}
+html.rm{scroll-behavior:auto}
+.a11y-grid{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;margin-top:.4rem}
+.a11y-grid button{padding:.55rem .3rem}
+#splash{position:fixed;inset:0;z-index:90;background:radial-gradient(ellipse at 30% 20%,#1a1608,#0b0b10 60%);display:flex;align-items:center;justify-content:center;animation:splashFade .5s ease 2.1s forwards}
+#splash .sp{position:relative;text-align:center;animation:splashUp .9s cubic-bezier(.2,.7,.2,1) both}
+#splash .sf{border:2px solid var(--gold-soft);outline:1px solid var(--gold);padding:2.6rem 3.4rem;display:inline-block;animation:splashFrame 1.1s ease both}
+#splash .sb{font-family:var(--serif);font-weight:700;font-size:3rem;color:var(--gold)}
+#splash .sb span{color:var(--ink)}
+#splash .sv{font-family:var(--serif);font-style:italic;font-size:1.05rem;color:var(--ink-dim);margin-top:.8rem;opacity:0;animation:splashUp .8s ease .5s both}
+@keyframes splashUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes splashFrame{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes splashFade{to{opacity:0;visibility:hidden}}
+@media (max-width:480px){ :root{--reader-size:1.12rem} .brand{font-size:1.05rem} #fontDown,#fontUp{font-size:.66rem;padding:.35rem .45rem} }
 </style>
 </head>
 <body data-theme="dark">
@@ -180,10 +195,12 @@ select{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
       <button id="navBooks" class="ghost">📖 Books</button>
       <button id="navSearch" class="ghost">🔍 Search</button>
       <button id="navNotes" class="ghost">📝 Notes</button>
+      <button id="navLang" class="ghost" title="Reading language — 47 languages"><svg width='24' height='24' viewBox='0 0 24 24' style='vertical-align:-6px;margin-right:2px'><path d='M20.5 4.5a6.8 6.8 0 0 1 .8 10L22.5 19l-4.4-1.5a6.8 6.8 0 1 1 2.4-13z' fill='none' stroke='#6b5a26' stroke-width='1.5'/><path d='M10.8 2.5a8 8 0 0 1 8 8 8 8 0 0 1-8 8 8.5 8.5 0 0 1-3.4-.7L2.8 20l.8-4.4A8 8 0 0 1 2.8 10.5a8 8 0 0 1 8-8z' fill='#12121a' stroke='#f5c542' stroke-width='1.7' stroke-linejoin='round'/><text x='10.9' y='13.2' text-anchor='middle' font-size='5.4' font-family='Georgia,serif' font-style='italic' fill='#f5c542'>hello</text></svg><span id="langLabel">English</span></button>
       <button id="navPrivacy" class="ghost" title="Privacy">ⓘ</button>
       <button id="themeBtn" class="ghost" title="Toggle day / HDR night">🌗</button>
-      <button id="fontDown" class="ghost" title="Smaller text">A−</button>
-      <button id="fontUp" class="ghost" title="Larger text">A+</button>
+      <button id="fontDown" class="ghost" title="Zoom out — smaller text"><span style="font-size:.75em;font-weight:700">a</span>−</button>
+      <button id="fontUp" class="ghost" title="Zoom in — larger text"><span style="font-size:1.2em;font-weight:700">A</span>+</button>
+      <button id="a11yBtn" class="ghost" title="Accessibility options" style="font-weight:700">♿</button>
     </div>
   </div>
 </header>
@@ -239,11 +256,16 @@ const byName=n=>BOOKS.find(b=>b[0]===n);
    SETTINGS (persisted)
    ============================================================ */
 const SKEY="ikjv-lite-settings";
-const settings=Object.assign({theme:"dark",font:1.2,voice:null,rate:1,volume:1,autoScroll:true,audioSource:"auto",cloudVoice:"en-US",mode:"personal"},JSON.parse(localStorage.getItem(SKEY)||"{}"));
+const settings=Object.assign({theme:"dark",font:1.2,voice:null,rate:1,volume:1,autoScroll:true,audioSource:"auto",cloudVoice:"en-US",mode:"personal",lang:"en"},JSON.parse(localStorage.getItem(SKEY)||"{}"));
 function saveSettings(){localStorage.setItem(SKEY,JSON.stringify(settings))}
 function applySettings(){
   document.body.dataset.theme=settings.theme;
   document.documentElement.style.setProperty("--reader-size",settings.font+"rem");
+  const _fi=Math.min(FONTS.length-1,settings.typeIdx||0);
+  document.documentElement.style.setProperty("--reader-font",FONTS[_fi][1]);
+document.body.dataset.safe=settings.safe?"1":"0";
+  document.body.classList.toggle("rm",!!settings.rm);
+  const _ap=document.getElementById("a11yPanel");if(_ap)drawA11y(_ap);
   document.querySelector('meta[name="theme-color"]').content=settings.theme==="dark"?"#0b0b10":"#fdfcf7";
   rateSel.value=settings.rate;
   document.getElementById("rateVal").textContent=(+settings.rate).toFixed(2).replace(/\.?0+$/,"")+"×";
@@ -284,7 +306,7 @@ function cheer(n){
 }
 const notes=JSON.parse(localStorage.getItem(NKEY)||"[]");
 function saveNotes(){localStorage.setItem(NKEY,JSON.stringify(notes))}
-const MODES=[["personal","🏠","My Reading"],["church","⛪","Church · Follow the pastor"],["study","🎓","Bible Study"]];
+const MODES=[["personal","🏠","My Reading","Your own reading, at your own pace"],["church","⛪","Church Service","Worship — songs & preaching, altar call: how to get saved, what to do"],["study","🎓","Bible Study","Teaching only — how to live it, how you can live it, why you should"]];
 const KICON={personal:"🏠",church:"⛪",study:"🎓"};
 function jumpTo(s){
   s=s.trim().replace(/\s+/g," ");if(!s)return null;
@@ -294,8 +316,113 @@ function jumpTo(s){
   if(!hit)return null;
   return {book:hit[0],chapter:Math.min(+m[2],hit[1]),verse:+m[3]||1};
 }
+
+/* ---------- 47-LANGUAGE ENGINE: KJV embedded (offline) + machine translation (online, cached) ---------- */
+const LANGS=[["en","English"],["es","Español (Spanish)"],["fr","Français (French)"],["de","Deutsch (German)"],["pt","Português (Portuguese)"],["it","Italiano (Italian)"],["ru","Русский (Russian)"],["zh-CN","简体中文 (Chinese Simplified)"],["zh-TW","繁體中文 (Chinese Traditional)"],["ja","日本語 (Japanese)"],["ko","한국어 (Korean)"],["hi","हिन्दी (Hindi)"],["ar","العربية (Arabic)"],["he","עברית (Hebrew)"],["th","ไทย (Thai)"],["vi","Tiếng Việt (Vietnamese)"],["id","Bahasa Indonesia"],["ms","Bahasa Melayu (Malay)"],["tl","Filipino"],["sw","Kiswahili (Swahili)"],["am","አማርኛ (Amharic)"],["ha","Hausa"],["yo","Yorùbá (Yoruba)"],["ig","Igbo"],["zu","isiZulu (Zulu)"],["xh","isiXhosa (Xhosa)"],["af","Afrikaans"],["nl","Nederlands (Dutch)"],["sv","Svenska (Swedish)"],["no","Norsk (Norwegian)"],["da","Dansk (Danish)"],["fi","Suomi (Finnish)"],["pl","Polski (Polish)"],["cs","Čeština (Czech)"],["sk","Slovenčina (Slovak)"],["sl","Slovenščina (Slovenian)"],["hu","Magyar (Hungarian)"],["ro","Română (Romanian)"],["bg","Български (Bulgarian)"],["sr","Српски (Serbian)"],["hr","Hrvatski (Croatian)"],["uk","Українська (Ukrainian)"],["el","Ελληνικά (Greek)"],["tr","Türkçe (Turkish)"],["fa","فارسی (Persian)"],["ur","اردو (Urdu)"],["bn","বাংলা (Bengali)"],["ta","தமிழ் (Tamil)"]];
+const FONTS=[["Serif","Georgia,'Iowan Old Style','Times New Roman',serif"],["Sans","-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"],["Wide","Verdana,'Segoe UI',Roboto,sans-serif"]];
+const IKEY="ikjv-lite-i18n";
+const I18N=JSON.parse(localStorage.getItem(IKEY)||"{}");
+const LANG_PACKS=["es", "fr", "de", "pt", "it", "ru", "zh-CN", "zh-TW", "ja", "ko", "hi", "ar", "he", "th", "vi", "id", "ms", "tl", "sw", "am", "ha", "yo", "ig", "zu", "xh", "af", "nl", "sv", "no", "da", "fi", "pl", "cs", "sk", "sl", "hu", "ro", "bg", "sr", "hr", "uk", "el", "tr", "fa", "ur", "bn", "ta"];
+const PACK_STATE={};const packPending={};
+function langName(c){return (LANGS.find(l=>l[0]===c)||["","?"])[1]}
+function packBadge(c){if(c==="en")return "";if(PACK_STATE[c]==="ok")return "  ·  ✓ offline";if(PACK_STATE[c]==="missing")return "  ·  online";if(LANG_PACKS.indexOf(c)>=0)return "  ·  ⬇ offline pack";return "  ·  online"}
+async function loadPack(lang,quiet){
+  if(PACK_STATE[lang]||packPending[lang])return PACK_STATE[lang]==="ok";
+  packPending[lang]=true;
+  try{
+    const r=await fetch("lang/"+lang+".json");
+    if(!r.ok)throw new Error(String(r.status));
+    const data=await r.json();
+    let n=0;
+    for(const bk in data){const chs=data[bk];for(const ch in chs){const vs=chs[ch];if(Array.isArray(vs)&&vs.length){I18N[lang+":"+bk+":"+ch]={vs:vs.map(String),ts:Date.now()};n++}}}
+    saveI18N();PACK_STATE[lang]="ok";
+    if(!quiet)toast("✓ "+langName(lang)+" saved on this device — fully offline now ("+n+" chapters)");
+    return true;
+  }catch(e){
+    PACK_STATE[lang]="missing";
+    if(!quiet)toast(langName(lang)+" — online for now (add lang/"+lang+".json to enable full offline)");
+    return false;
+  }
+}
+function saveI18N(){try{localStorage.setItem(IKEY,JSON.stringify(I18N))}catch(e){const ents=Object.entries(I18N).sort((a,b)=>a[1].ts-b[1].ts);for(let i=0;i<ents.length/2;i++)delete I18N[ents[i][0]];try{localStorage.setItem(IKEY,JSON.stringify(I18N))}catch(e2){}}}
+async function gtxTranslate(text,lang){
+  const r=await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl="+encodeURIComponent(lang)+"&dt=t&q="+encodeURIComponent(text));
+  if(!r.ok)throw new Error("translate "+r.status);
+  const data=await r.json();
+  return (data[0]||[]).map(s=>s[0]).join("");
+}
+async function getLocalizedChapter(book,ch){
+  const base=await getChapter(book,ch);
+  const lang=settings.lang||"en";
+  if(lang==="en")return base;
+  const key=lang+":"+book+":"+ch;
+  const hit=I18N[key];
+  if(hit&&hit.vs&&hit.vs.length===base.length)return base.map((x,i)=>({v:x.v,t:hit.vs[i]}));
+  if(PACK_STATE[lang]!=="missing"){
+    const ok=await loadPack(lang,true);
+    if(ok){const hit2=I18N[key];if(hit2&&hit2.vs&&hit2.vs.length===base.length)return base.map((x,i)=>({v:x.v,t:hit2.vs[i]}))}
+  }
+  if(navigator.onLine===false){toast("Offline — no “"+langName(lang)+"” on this device yet. Open one chapter online (or add its pack) and it stays offline forever.");return base}
+  try{
+    const joined=base.map(x=>x.t).join("\n");
+    let out=(await gtxTranslate(joined,lang)).split("\n");
+    if(out.length!==base.length)out=await Promise.all(base.map(x=>gtxTranslate(x.t,lang)));
+    I18N[key]={vs:out.map(s=>s.trim()),ts:Date.now()};
+    saveI18N();
+    return base.map((x,i)=>({v:x.v,t:(out[i]||x.t).trim()}));
+  }catch(e){toast("Translation unavailable — showing King James English");return base}
+}
+function showA11y(){
+  closeEditor();
+  const wrap=document.createElement("div");wrap.className="note-editor";wrap.id="noteEditor";
+  wrap.innerHTML=`<div class="note-card" id="a11yPanel" style="max-width:26rem"></div>`;
+  document.body.appendChild(wrap);
+  wrap.onclick=e=>{if(e.target===wrap)closeEditor()};
+  drawA11y(wrap.querySelector("#a11yPanel"));
+}
+function drawA11y(p){
+  const fi=Math.min(FONTS.length-1,settings.typeIdx||0);
+  p.innerHTML=`<div style="font-weight:700;color:var(--gold);font-family:var(--serif);margin-bottom:.4rem">♿ Accessibility</div>
+  <div class="a11y-grid">
+    <button class="ghost" data-a="down">🔍 Zoom Out</button>
+    <button class="ghost" data-a="up">🔍 Zoom In</button>
+    <button class="ghost" data-a="type">Type: ${FONTS[fi][0]}</button>
+    <button class="ghost" data-a="theme">Theme: ${settings.theme==="dark"?"🌙 Night":"☀️ Day"}</button>
+    <button class="ghost" data-a="safe">Color-safe (colorblind): ${settings.safe?"ON":"Off"}</button>
+    <button class="ghost" data-a="rm">Reduce motion: ${settings.rm?"ON":"Off"}</button>
+  </div>
+  <div class="row" style="margin-top:.6rem"><button class="ghost" id="a11yClose">Close</button></div>
+  <div style="font-size:.75rem;color:var(--ink-dim);margin-top:.4rem">Choices save automatically on this device.</div>`;
+  p.querySelector("#a11yClose").onclick=closeEditor;
+  p.querySelector('[data-a="down"]').onclick=()=>{settings.font=Math.max(0.8,+(settings.font-0.1).toFixed(2));saveSettings();applySettings()};
+  p.querySelector('[data-a="up"]').onclick=()=>{settings.font=Math.min(2,+(settings.font+0.1).toFixed(2));saveSettings();applySettings()};
+  p.querySelector('[data-a="type"]').onclick=()=>{settings.typeIdx=((settings.typeIdx||0)+1)%FONTS.length;saveSettings();applySettings();toast("Reading type: "+FONTS[settings.typeIdx][0])};
+  p.querySelector('[data-a="theme"]').onclick=()=>{settings.theme=settings.theme==="dark"?"day":"dark";saveSettings();applySettings()};
+  p.querySelector('[data-a="safe"]').onclick=()=>{settings.safe=!settings.safe;saveSettings();applySettings();toast(settings.safe?"Color-safe colors on — blue accents, stronger contrast":"Color-safe colors off")};
+  p.querySelector('[data-a="rm"]').onclick=()=>{settings.rm=!settings.rm;saveSettings();applySettings();toast(settings.rm?"Reduce motion on":"Reduce motion off")};
+}
+function showLangPicker(){
+  closeEditor();
+  const wrap=document.createElement("div");wrap.className="note-editor";wrap.id="noteEditor";
+  wrap.innerHTML=`<div class="note-card"><div style="font-weight:700;color:var(--gold);font-family:var(--serif);margin-bottom:.5rem">🌐 Reading language — 48<br><span style="font-weight:400;font-size:.8rem;color:var(--muted)">⬇ = downloads once, then fully offline · visited chapters always stay offline</span></div><input id="langQ" type="search" placeholder="Search languages…" style="width:100%;margin-bottom:.55rem"><div id="langList" style="max-height:48vh;overflow-y:auto"></div><div class="row" style="margin-top:.5rem"><button class="ghost" id="langClose">Close</button></div></div>`;
+  document.body.appendChild(wrap);
+  wrap.onclick=e=>{if(e.target===wrap)closeEditor()};
+  wrap.querySelector("#langClose").onclick=closeEditor;
+  const list=wrap.querySelector("#langList");
+  const draw=f=>{list.innerHTML="";LANGS.filter(l=>!f||l[1].toLowerCase().includes(f)).forEach(l=>{
+    const b=document.createElement("button");b.className="ghost";b.style.cssText="display:block;width:100%;text-align:left;margin-bottom:.3rem";
+    b.textContent=(l[0]===(settings.lang||"en")?"✓ ":"")+l[1]+packBadge(l[0]);
+    b.onclick=async()=>{settings.lang=l[0];saveSettings();closeEditor();
+      if(l[0]!=="en"&&LANG_PACKS.indexOf(l[0])>=0&&PACK_STATE[l[0]]!=="ok"&&PACK_STATE[l[0]]!=="missing"&&navigator.onLine!==false)await loadPack(l[0],true);
+      toast("Language: "+l[1]);
+      const _ll=document.getElementById("langLabel");if(_ll)_ll.textContent=l[1].split(" (")[0];render()};
+    list.appendChild(b);})};
+  draw("");
+  wrap.querySelector("#langQ").oninput=e=>draw(e.target.value.trim().toLowerCase());
+}
+
 function downloadBackup(){
-  const data={app:"ikjv-lite",build:"OFFLINE-v6",exported:new Date().toISOString(),settings:Object.assign({},settings),activity,notes};
+  const data={app:"ikjv-lite",build:"OFFLINE-v9",exported:new Date().toISOString(),settings:Object.assign({},settings),activity,notes,i18n:I18N};
   const blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ikjv-lite-backup.json";
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
@@ -307,6 +434,7 @@ function restoreBackup(f){
     localStorage.setItem(SKEY,JSON.stringify(d.settings||{}));
     localStorage.setItem(AKEY,JSON.stringify(d.activity||{}));
     localStorage.setItem(NKEY,JSON.stringify(d.notes||[]));
+    if(d.i18n)localStorage.setItem(IKEY,JSON.stringify(d.i18n));
     location.reload()}catch(e){toast("That file isn't an iKJV Lite backup")}};
   r.readAsText(f);
 }
@@ -359,13 +487,17 @@ function renderHome(){
     view.appendChild(g);
   };
   const mc=document.createElement("div");mc.className="modes";
-  MODES.forEach(([k,ic,label])=>{
+  MODES.forEach(([k,ic,label,desc])=>{
     const pos=k==="personal"?activity.last:activity[k];
     const c=document.createElement("div");c.className="mcard"+(settings.mode===k?" cur":"");
-    c.innerHTML=`<div class="mh"><span class="mi">${ic}</span><div><div class="mt">${label}</div><div class="ms">${pos?`Last: ${pos.book} ${pos.chapter}${pos.verse?":"+pos.verse:""}`:"No position saved yet — open a chapter in this mode"}</div></div></div>`;
+    c.innerHTML=`<div class="mh"><span class="mi">${ic}</span><div><div class="mt">${label}</div><div style="font-size:.8rem;color:var(--ink-dim);margin-top:.2rem">${desc}</div><div class="ms">${pos?`Last: ${pos.book} ${pos.chapter}${pos.verse?":"+pos.verse:""}`:"No position saved yet — open a chapter in this mode"}</div></div></div>`;
     const row=document.createElement("div");row.className="row";row.style.marginTop=".5rem";
     const btn=document.createElement("button");btn.className="primary";btn.textContent=pos?`Continue ${pos.book} ${pos.chapter} →`:"Open Bible";
-    btn.onclick=()=>{settings.mode=k;saveSettings();pos?go(`/book/${encodeURIComponent(pos.book)}/${pos.chapter}/${pos.verse||1}`):go("/")};
+    btn.onclick=()=>{settings.mode=k;saveSettings();
+      if(pos){go(`/book/${encodeURIComponent(pos.book)}/${pos.chapter}/${pos.verse||1}`);return}
+      const t=[...document.querySelectorAll("h2.sec")].find(h=>/Testament/.test(h.textContent));
+      if(t)t.scrollIntoView({behavior:"smooth",block:"start"});
+      toast("Pick any book below — your place in "+label+" is saved automatically");};
     row.appendChild(btn);c.appendChild(row);
     if(k==="church"){
       const jw=document.createElement("div");jw.className="jump";
@@ -378,16 +510,17 @@ function renderHome(){
   });
   view.appendChild(mc);
   mk("Old Testament",OT); mk("New Testament",NT);
-  const pv=document.createElement("div");pv.className="privacy";pv.innerHTML="ⓘ <b>Private by design —</b> no commercials, no cookies, no tracking, no accounts. Works fully offline — the whole Bible is inside this file. · Build OFFLINE-v6 Your streak, position &amp; notes stay in this device's local storage and never leave it.";
+  const pv=document.createElement("div");pv.className="privacy";pv.innerHTML="ⓘ <b>Private by design —</b> no commercials, no cookies, no tracking, no accounts. Works fully offline — the whole Bible is inside this file. · Build OFFLINE-v9 Your streak, position &amp; notes stay in this device's local storage and never leave it.<br><span style=\'font-size:.72rem;color:var(--ink-dim)\'>iKJV Lite © 2026 SCN Holdings LLC · SCN Technologies / DBASE Technologies · Free forever</span>";
   view.appendChild(pv);
 }
 
 async function renderChapter(){
   const {book,chapter,verse}=route;
-  view.innerHTML=`<div class="crumb"><button class="ghost" id="back">← Books</button><span class="bk">${book}</span><button class="ghost" id="modeChip" style="margin-left:auto">${KICON[settings.mode]} ${MODES.find(m=>m[0]===settings.mode)[2]}</button></div>
+  view.innerHTML=`<div class="crumb"><button class="ghost" id="back">← Books</button><span class="bk">${book}</span><button class="ghost" id="modeChip" style="margin-left:auto">${KICON[settings.mode]} ${MODES.find(m=>m[0]===settings.mode)[2]}</button><button class="ghost" id="langChip" title="Reading language — tap to change"><svg width='24' height='24' viewBox='0 0 24 24' style='vertical-align:-4px'><path d='M20.5 4.5a6.8 6.8 0 0 1 .8 10L22.5 19l-4.4-1.5a6.8 6.8 0 1 1 2.4-13z' fill='none' stroke='#6b5a26' stroke-width='1.5'/><path d='M10.8 2.5a8 8 0 0 1 8 8 8 8 0 0 1-8 8 8.5 8.5 0 0 1-3.4-.7L2.8 20l.8-4.4A8 8 0 0 1 2.8 10.5a8 8 0 0 1 8-8z' fill='#12121a' stroke='#f5c542' stroke-width='1.7' stroke-linejoin='round'/><text x='10.9' y='13.2' text-anchor='middle' font-size='5.4' font-family='Georgia,serif' font-style='italic' fill='#f5c542'>hello</text></svg> ${((LANGS.find(l=>l[0]===(settings.lang||"en"))||LANGS[0])[1]).split(" (")[0]}</button></div>
     <div class="chips" id="chips"></div><div class="passage" id="passage"><p style="color:var(--ink-dim)">Loading ${book} ${chapter}…</p></div>`;
-  document.getElementById("back").onclick=()=>go("/");
+  document.getElementById("back").onclick=()=>{if(parseHash().page==="home")window.scrollTo({top:0,behavior:"smooth"});else go("/")};
   document.getElementById("modeChip").onclick=()=>{const i=MODES.findIndex(m=>m[0]===settings.mode);settings.mode=MODES[(i+1)%MODES.length][0];saveSettings();toast("Mode: "+MODES[(i+1)%MODES.length][2]+" — notes tagged "+KICON[settings.mode]);renderChapter()};
+  document.getElementById("langChip").onclick=()=>showLangPicker();
   const chips=document.getElementById("chips");
   for(let c=1;c<=byName(book)[1];c++){
     const b=document.createElement("button");b.textContent=c;
@@ -396,7 +529,7 @@ async function renderChapter(){
     chips.appendChild(b);
   }
   let verses;
-  try{verses=await getChapter(book,chapter)}
+  try{verses=await getLocalizedChapter(book,chapter)}
   catch(e){document.getElementById("passage").innerHTML=`<p style="color:var(--gold)">${e.message}</p>`;return}
   const ps=document.getElementById("passage");
   ps.innerHTML="";
@@ -522,7 +655,7 @@ async function renderNotes(){
 function showPrivacy(){
   closeEditor();
   const wrap=document.createElement("div");wrap.className="note-editor";wrap.id="noteEditor";
-  wrap.innerHTML=`<div class="note-card"><div style="font-weight:700;color:var(--gold);font-family:var(--serif);margin-bottom:.5rem">ⓘ Your privacy — locked down</div><div style="font-size:.88rem;line-height:1.7;color:var(--ink)">• <b>No commercials, no ads.</b><br>• <b>No cookies</b> are ever set.<br>• <b>No tracking</b> — no analytics, no fingerprinting, no third-party scripts.<br>• <b>No accounts, no personal info</b> — there is no server to receive it.<br>• Settings, streak, position &amp; notes live only in <b>this device's local storage</b>.<br>• Works 100% offline — the complete King James text (66 books, 31,102 verses) is built into this single file; the app makes <b>zero network calls</b>.<br>• Wipe everything anytime via your browser's "clear site data" — or right here.<br>• <b>Portable backup</b> — download a file with your notes, streak &amp; every reading position. Email it to yourself or save it to your cloud drive, then “Restore” it on any new device and pick up exactly where you left off. Nothing is uploaded — the file itself is the backup.</div><div class="row"><button class="ghost" id="pvBak">⬇ Download backup</button><button class="ghost" id="pvRestore">⬆ Restore from file</button><input type="file" id="pvFile" accept=".json,application/json" style="display:none"></div><div class="row"><button class="ghost" id="pvWipe">Delete all my data on this device</button><button class="primary" id="pvOk">Close</button></div></div>`;
+  wrap.innerHTML=`<div class="note-card"><div style="font-weight:700;color:var(--gold);font-family:var(--serif);margin-bottom:.5rem">ⓘ Your privacy — locked down</div><div style="font-size:.88rem;line-height:1.7;color:var(--ink)">• <b>No commercials, no ads.</b><br>• <b>No cookies</b> are ever set.<br>• <b>No tracking</b> — no analytics, no fingerprinting, no third-party scripts.<br>• <b>No accounts, no personal info</b> — there is no server to receive it.<br>• Settings, streak, position &amp; notes live only in <b>this device's local storage</b>.<br>• Works 100% offline — the complete King James text (66 books, 31,102 verses) is built into this single file; the app makes <b>zero network calls</b>.<br>• Wipe everything anytime via your browser's "clear site data" — or right here.<br>• <b>Portable backup</b> — download a file with your notes, streak &amp; every reading position. Email it to yourself or save it to your cloud drive, then “Restore” it on any new device and pick up exactly where you left off. Nothing is uploaded — the file itself is the backup.<br>• <b>Translations:</b> the King James English text is built in and always works offline. If you choose another language while online, verses are machine-translated by a free translation service — only the verse text is sent, never anything personal — and cached on this device so re-reads work offline too.</div><div style="margin-top:.6rem;font-size:.74rem;color:var(--ink-dim)">iKJV Lite © 2026 SCN Holdings LLC · SCN Technologies / DBASE Technologies · Free forever</div><div class="row"><button class="ghost" id="pvBak">⬇ Download backup</button><button class="ghost" id="pvRestore">⬆ Restore from file</button><input type="file" id="pvFile" accept=".json,application/json" style="display:none"></div><div class="row"><button class="ghost" id="pvWipe">Delete all my data on this device</button><button class="primary" id="pvOk">Close</button></div></div>`;
   document.body.appendChild(wrap);
   wrap.onclick=e=>{if(e.target===wrap)closeEditor()};
   wrap.querySelector("#pvOk").onclick=closeEditor;
@@ -538,7 +671,8 @@ function showPrivacy(){
 
 /* ---------- render dispatcher ---------- */
 function render(){
-  stopAudio();
+  const wasPlaying=audio.playing;stopAudio(true);
+  if(wasPlaying)setStatus("Stopped.");
   const r=parseHash(); route=r;
   if(r.page==="search") renderSearch();
   else if(r.page==="chapter") renderChapter();
@@ -734,14 +868,16 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&audio.pla
 /* ============================================================
    HEADER CONTROLS
    ============================================================ */
-document.getElementById("brand").onclick=()=>go("/");
-document.getElementById("navBooks").onclick=()=>go("/");
+document.getElementById("brand").onclick=()=>{if(parseHash().page!=="home")go("/");else window.scrollTo({top:0,behavior:"smooth"})};
+document.getElementById("navBooks").onclick=()=>{if(parseHash().page==="home"){window.scrollTo({top:0,behavior:"smooth"});const t=[...document.querySelectorAll("h2.sec")].find(h=>/Testament/.test(h.textContent));if(t)t.scrollIntoView({behavior:"smooth"})}else go("/")};
 document.getElementById("navSearch").onclick=()=>go("/search");
 document.getElementById("navNotes").onclick=()=>go("/notes");
 document.getElementById("navPrivacy").onclick=showPrivacy;
+document.getElementById("navLang").onclick=()=>showLangPicker();
 document.getElementById("themeBtn").onclick=()=>{settings.theme=settings.theme==="dark"?"day":"dark";saveSettings();applySettings()};
 document.getElementById("fontUp").onclick=()=>{settings.font=Math.min(2,+(settings.font+0.1).toFixed(2));saveSettings();applySettings()};
 document.getElementById("fontDown").onclick=()=>{settings.font=Math.max(0.8,+(settings.font-0.1).toFixed(2));saveSettings();applySettings()};
+document.getElementById("a11yBtn").onclick=showA11y;
 
 /* ---------- toast ---------- */
 let toastT;
@@ -749,9 +885,20 @@ function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t
 
 /* ---------- boot ---------- */
 applySettings();
+(function(){try{
+  if(settings.rm)return;
+  if(sessionStorage.getItem("ikjv-splash"))return;
+  sessionStorage.setItem("ikjv-splash","1");
+  const sp=document.createElement("div");sp.id="splash";
+  sp.innerHTML=`<div class="sp"><div class="sf"><div class="sb">iKJV<span> Lite</span></div><div class="sv">Thy word is a lamp unto my feet</div></div></div>`;
+  document.body.appendChild(sp);
+  setTimeout(()=>{sp.remove()},2800);
+}catch(e){}})();
 if(!location.hash)history.replaceState(null,"","#/");
 render();
-setStatus(synth?`OFFLINE-v6 — ${synth.getVoices().filter(v=>v.lang.startsWith("en")).length} free English voices ready.`:"OFFLINE-v6 — open a chapter and press ▶.");
+const _ll=document.getElementById("langLabel");if(_ll)_ll.textContent=((LANGS.find(l=>l[0]===(settings.lang||"en"))||LANGS[0])[1]).split(" (")[0];
+if((settings.lang||"en")!=="en"&&LANG_PACKS.indexOf(settings.lang)>=0&&navigator.onLine!==false)loadPack(settings.lang,true);
+setStatus(synth?`OFFLINE-v9 — ${synth.getVoices().filter(v=>v.lang.startsWith("en")).length} free English voices ready.`:"OFFLINE-v9 — open a chapter and press ▶.");
 </script>
 </body>
 </html>
